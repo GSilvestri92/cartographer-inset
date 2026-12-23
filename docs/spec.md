@@ -94,7 +94,7 @@ plugins:
 
 ## Status
 
-Version 0.1.2 is written and passes `plugin validate` (see [CHANGELOG.md](../CHANGELOG.md)). It has been tested outside Meridian with the dev server in `dev/`, which runs `server.star` with the Starlark interpreter and shows the page with the same CSP as Cartographer 0.33.0. The tests in `dev/` cover criteria 2 to 4 and the cut of criterion 5.
+Version 0.1.3 is written and passes `plugin validate` (see [CHANGELOG.md](../CHANGELOG.md)). It has been tested outside Meridian with the dev server in `dev/`, which runs `server.star` with the Starlark interpreter and shows the page with the same CSP as Cartographer 0.33.0. The tests in `dev/` cover criteria 2 to 4 and the cut of criterion 5.
 
 Since 2026-12-23, 0.1.2 has been installed on the maintainer's local Meridian, where its tools and page work on the real KB.
 

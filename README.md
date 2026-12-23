@@ -6,7 +6,7 @@
 
 A [Cartographer](https://github.com/BeppeTemp/cartographer) plugin that adds to the Atlas a focused view<br>of the graph around the concepts you choose. No models, zero tokens.
 
-![Version 0.1.2](https://img.shields.io/badge/version-0.1.2-2370cd)
+![Version 0.1.3](https://img.shields.io/badge/version-0.1.3-2370cd)
 ![Cartographer 0.33.0 or later](https://img.shields.io/badge/cartographer-%E2%89%A5%200.33.0-6a4ce2)
 ![KB access: read-only](https://img.shields.io/badge/KB%20access-read--only-008a17)
 [![MIT license](https://img.shields.io/badge/license-MIT-666666)](LICENSE)

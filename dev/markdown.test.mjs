@@ -79,3 +79,16 @@ test("HTML in text stays plain text", () => {
   assert.equal(out.all("b").length, 0);
   assert.equal(out.textContent, "<script>alert(1)</script> and <b>hi</b>");
 });
+
+test("unclosed delimiters take linear time", () => {
+  for (const unit of ["[", "[[", "[[a", "[a](", "**", "`a"]) {
+    const start = performance.now();
+    html(unit.repeat(65536 / unit.length));
+    const ms = performance.now() - start;
+    assert.ok(ms < 1000, `${unit}: ${Math.round(ms)} ms`);
+  }
+});
+
+test("a bracket that opens nothing leaves the next link alone", () => {
+  assert.equal(html("[ [[a|]] [[b|B]] [c", {}), "<p>[ [[a|]] <button class=link>B</button> [c</p>");
+});

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 (not yet installed)
+
+- A paragraph with many unclosed brackets no longer freezes the page: the time to render it grows with its length, not with the square of it.
+- The page no longer limits its calls in flight: it never had more than three, and the Atlas allows eight.
+- `subgraph` is split into smaller functions. Its answers are the same.
+
 ## 0.1.2 (2026-12-23)
 
 - The waiting notice no longer stays on after a cancelled call, and calls that no longer matter are not sent.
