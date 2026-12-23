@@ -20,3 +20,7 @@ Le skill sono in `.claude/skills/`, da [mattpocock/skills](https://github.com/ma
 
 - **Sextant** (`cartographer-sextant`) dipende da Inset e ne usa l'export `subgraph`.
 - **Almanac** (`cartographer-almanac`) è indipendente.
+
+## Licenza
+
+[MIT](LICENSE). I file in `plugin/page/vendor/` sono di Mike Bostock, con [licenza ISC](plugin/page/vendor/LICENSE.txt). Le skill in `.claude/skills/` seguono la licenza del loro repository.
