@@ -9,4 +9,6 @@ La pagina gira in sandbox, ogni suo file entra nel digest che l'utente approva, 
 
 ## Consequences
 
-`d3-force` è ancora da provare nella sandbox, con script classici. Se non funziona, questa decisione va rivista.
+I file di `d3-force` stanno in `plugin/page/vendor/`, copiati dai pacchetti npm senza modifiche e non minificati, così chi approva può leggerli. Provati il 2026-12-23 con la CSP di Cartographer 0.33.0, funzionano come script classici.
+
+`graph.js` non conosce né la pagina né i tool di Inset: Sextant lo copia com'è, con `vendor/` e la parte «Graph» di `style.css`.

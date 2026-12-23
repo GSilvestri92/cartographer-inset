@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Inset, prova</title>
+<style>
+  body { margin: 0; font: 13px system-ui; display: flex; flex-direction: column; height: 100vh; background: #ddd; }
+  header { padding: 4px 8px; display: flex; gap: 12px; align-items: center; }
+  iframe { flex: 1; border: 0; }
+</style>
+<header>
+  <strong>Prova di Inset</strong>
+  <button id="theme">Cambia tema</button>
+  <label><input type="checkbox" id="slow"> rallenta di 3 s</label>
+  <label><input type="checkbox" id="busy"> fallisci con busy</label>
+</header>
+<iframe id="frame" sandbox="allow-scripts" src="/page/index.html"></iframe>
+<script>
+  // Plays the Atlas: one handshake, one port, calls sent for the page.
+  let theme = new URLSearchParams(location.search).get("theme") || "light";
+  let port = null;
+  const frame = document.getElementById("frame");
+  const on = (id) => document.getElementById(id).checked;
+  window.addEventListener("message", (e) => {
+    if (port || e.source !== frame.contentWindow || e.origin !== "null") return;
+    if (e.data?.type !== "cartographer:ready" || e.data.version !== 2) return;
+    const channel = new MessageChannel();
+    port = channel.port1;
+    port.onmessage = async ({ data: { id, tool, args } }) => {
+      if (on("slow")) await new Promise((r) => setTimeout(r, 3000));
+      if (on("busy")) return port.postMessage({ id, error: { message: "busy" } });
+      const res = await fetch("/call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool, args }),
+      });
+      port.postMessage({ id, ...(await res.json()) });
+    };
+    frame.contentWindow.postMessage({ type: "cartographer:init", version: 2, plugin: "inset", kb: "dev", theme }, "*", [channel.port2]);
+  });
+  document.getElementById("theme").onclick = () => {
+    theme = theme === "light" ? "dark" : "light";
+    port?.postMessage({ type: "cartographer:theme", theme });
+  };
+</script>

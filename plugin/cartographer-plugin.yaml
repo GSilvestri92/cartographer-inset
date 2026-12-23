@@ -1,0 +1,15 @@
+schema: 2
+name: inset
+version: 0.1.0
+display_name: Inset
+description: A focused view of the graph around one or more concepts.
+cartographer: ">=0.33.0"
+components:
+  server:
+    sdk: {scripts: 1}
+    permissions: {kb: read}
+  atlas:
+    sdk: {page: 1}
+settings:
+  hub_degree: {type: int, description: "Distinct linked pages from which a page is a hub.", default: 8}
+  max_nodes: {type: int, description: "Nodes per answer.", default: 200}

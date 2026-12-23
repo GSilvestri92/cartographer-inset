@@ -50,7 +50,7 @@ Tutti in sola lettura e chiamabili dalla pagina.
 2. **Profondità.** 1 di default, 3 al massimo. I link valgono nei due sensi.
 3. **Gruppi.** Seed collegati attraverso i nodi visibili formano un gruppo solo. Altrimenti si vedono gruppi affiancati, ognuno con il nome dei suoi seed.
 4. **Hub.** Una pagina di grado almeno `hub_degree` si disegna ma non si espande, salvo che sia un seed. Un clic su «espandi» mostra i suoi vicini diretti, anche oltre la profondità scelta, senza proseguire da lì. Un secondo clic la richiude.
-5. **Tipi.** I nodi sono colorati per `type`, con legenda e filtro.
+5. **Tipi.** I nodi hanno colore e forma secondo il `type`, con legenda e filtro. Dal nono tipo in poi sono cerchi grigi.
 6. **Lettura.** Il clic su un nodo apre il concept in un pannello della pagina.
 7. **Grafo incompleto.** Se la risposta è `truncated`, la pagina lo dice.
 8. **Attesa.** Mentre una chiamata aspetta, il grafo già disegnato resta usabile e la pagina mostra un avviso. Se la chiamata fallisce, compare «Riprova».
@@ -107,4 +107,6 @@ plugins:
 
 ## Stato
 
-Secondo la proposta, un prototipo minimo supera `plugin validate` e il suo script risponde su una copia locale della KB in meno di 0,2 secondi. Il prototipo non è in questo repo. Restano da provare la pagina con il grafo, `d3-force` nella sandbox e il tempo di `subgraph` con 200 nodi.
+La versione 0.1.0 è scritta e supera `plugin validate`. È provata fuori da Meridian con il server di prova in `dev/`, che legge la KB vera, esegue `server.star` con l'interprete Starlark e mostra la pagina con la stessa CSP di Cartographer 0.33.0. I criteri da 1 a 5 sono soddisfatti e `d3-force` funziona nella sandbox. Con 200 nodi la pagina calcola le posizioni in circa 0,2 secondi.
+
+Restano da provare l'installazione su Meridian, che richiede l'approvazione dell'utente, l'export `subgraph` chiamato da un altro plugin e il tempo di `subgraph` con 200 nodi sul server vero.

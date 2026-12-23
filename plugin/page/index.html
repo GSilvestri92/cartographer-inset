@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inset</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="search">
+      <input id="query" type="search" placeholder="Cerca un concept da aggiungere" aria-label="Cerca un concept" autocomplete="off">
+      <ul id="results" hidden></ul>
+    </div>
+    <div class="depth" role="group" aria-label="Profondità">
+      <span>Profondità</span>
+      <button data-depth="1">1</button>
+      <button data-depth="2">2</button>
+      <button data-depth="3">3</button>
+    </div>
+    <ul id="seeds" aria-label="Seed"></ul>
+  </header>
+  <div id="notice" role="status" hidden>
+    <span id="notice-text"></span>
+    <button id="retry" hidden>Riprova</button>
+  </div>
+  <main>
+    <section id="stage">
+      <svg id="graph" role="group" aria-label="Grafo dei concept"></svg>
+      <p id="empty">Cerca un concept e sceglilo come seed: qui compaiono le pagine collegate.</p>
+      <div id="legend" role="group" aria-label="Tipi" hidden></div>
+      <button id="fit" hidden>Adatta alla vista</button>
+    </section>
+    <aside id="panel" aria-label="Concept" hidden>
+      <div class="panel-bar">
+        <span id="panel-meta"></span>
+        <button id="close" aria-label="Chiudi">×</button>
+      </div>
+      <h1 id="panel-title"></h1>
+      <div id="panel-actions"></div>
+      <article id="panel-body"></article>
+    </aside>
+  </main>
+  <script src="vendor/d3-dispatch.js"></script>
+  <script src="vendor/d3-quadtree.js"></script>
+  <script src="vendor/d3-timer.js"></script>
+  <script src="vendor/d3-force.js"></script>
+  <script src="port.js"></script>
+  <script src="graph.js"></script>
+  <script src="markdown.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

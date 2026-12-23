@@ -2,17 +2,17 @@
 
 Plugin per [Cartographer](https://github.com/BeppeTemp/cartographer): una vista dell'Atlas che mostra solo il sottografo attorno ai concept scelti.
 
-**Stato: progettazione.** Non c'è ancora un plugin da installare.
+**Stato: 0.1.0**, provata con il server in `dev/` e non ancora installata su Meridian.
 
 ## Documentazione
 
 - [Specifica](docs/spec.md): requisiti, vincoli, criteri di accettazione.
 - [AGENTS.md](AGENTS.md): regole e comandi per gli agenti (`CLAUDE.md` lo importa).
-- `docs/adr/` e `GLOSSARY.md`: decisioni e termini. Compaiono con la prima decisione e il primo termine risolti.
+- `docs/adr/` e `GLOSSARY.md`: decisioni e termini.
 
 ## Lavorare al progetto
 
-Serve Cartographer 0.33.0 o successivo. Le decisioni di progetto sono chiuse e stanno in [docs/adr/](docs/adr/), i termini in [GLOSSARY.md](GLOSSARY.md). Il prossimo passo è scrivere `plugin/`.
+Serve Cartographer 0.33.0 o successivo. Le decisioni di progetto sono chiuse e stanno in [docs/adr/](docs/adr/), i termini in [GLOSSARY.md](GLOSSARY.md). Serve Go per i test e il server di prova: i comandi sono in [AGENTS.md](AGENTS.md).
 
 Le skill sono in `.claude/skills/`, da [mattpocock/skills](https://github.com/mattpocock/skills), fissate da `skills-lock.json`.
 

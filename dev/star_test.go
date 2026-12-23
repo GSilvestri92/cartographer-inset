@@ -1,0 +1,181 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+	"testing"
+)
+
+type node struct {
+	ID       string
+	Distance int
+	Degree   int
+	Group    int
+	Hub      bool
+	Expanded bool
+}
+
+type answer struct {
+	Nodes     []node
+	Edges     []struct{ Source, Target string }
+	Groups    int
+	Truncated bool
+}
+
+// fakeKB serves a graph written as "a-b" links. An id starting with ! is missing.
+func fakeKB(links ...string) kbCall {
+	near := map[string]map[string]bool{}
+	add := func(a, b string) {
+		if near[a] == nil {
+			near[a] = map[string]bool{}
+		}
+		near[a][b] = true
+	}
+	for _, l := range links {
+		a, b, _ := strings.Cut(l, "-")
+		add(a, b)
+		add(b, a)
+	}
+	return func(tool, args string) (string, error) {
+		var in struct{ ID string }
+		json.Unmarshal([]byte(args), &in)
+		out := []map[string]any{}
+		switch tool {
+		case "concept_list":
+			for id := range near {
+				if id[0] != '!' {
+					out = append(out, map[string]any{"id": id, "title": id, "type": "T"})
+				}
+			}
+			b, _ := json.Marshal(map[string]any{"results": out})
+			return string(b), nil
+		case "graph_neighbors":
+			for id := range near[in.ID] {
+				out = append(out, map[string]any{"id": id, "distance": 1, "missing": id[0] == '!'})
+			}
+			b, _ := json.Marshal(map[string]any{"neighbors": out})
+			return string(b), nil
+		}
+		return "", fmt.Errorf("unexpected tool %s", tool)
+	}
+}
+
+func run(t *testing.T, kb kbCall, hub, max int, args string) (answer, error) {
+	t.Helper()
+	p, err := loadPlugin("../plugin/server.star", map[string]int{"hub_degree": hub, "max_nodes": max}, kb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := p.call("subgraph", args)
+	var a answer
+	if err == nil {
+		err = json.Unmarshal([]byte(out), &a)
+		t.Logf("%d steps", p.steps)
+	}
+	return a, err
+}
+
+func mustRun(t *testing.T, kb kbCall, hub, max int, args string) answer {
+	t.Helper()
+	a, err := run(t, kb, hub, max, args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
+func ids(a answer) string {
+	var out []string
+	for _, n := range a.Nodes {
+		out = append(out, fmt.Sprintf("%s%d", n.ID, n.Distance))
+	}
+	sort.Strings(out)
+	return strings.Join(out, " ")
+}
+
+func check(t *testing.T, a answer, nodes string, edges, groups int, truncated bool) {
+	t.Helper()
+	if ids(a) != nodes || len(a.Edges) != edges || a.Groups != groups || a.Truncated != truncated {
+		t.Errorf("got %s, %d edges, %d groups, truncated %v; want %s, %d, %d, %v",
+			ids(a), len(a.Edges), a.Groups, a.Truncated, nodes, edges, groups, truncated)
+	}
+}
+
+func TestDepthAndGroups(t *testing.T) {
+	kb := fakeKB("a-b", "b-c", "c-d", "x-y")
+	check(t, mustRun(t, kb, 8, 200, `{"seeds":["a"]}`), "a0 b1", 1, 1, false)
+	check(t, mustRun(t, kb, 8, 200, `{"seeds":["a"],"depth":3}`), "a0 b1 c2 d3", 3, 1, false)
+	check(t, mustRun(t, kb, 8, 200, `{"seeds":["a","x","a"]}`), "a0 b1 x0 y1", 2, 2, false)
+}
+
+// ADR 0002: a link between two nodes at the edge is drawn and joins the groups.
+func TestEdgeBetweenOuterNodes(t *testing.T) {
+	check(t, mustRun(t, fakeKB("a-x", "b-y", "x-y"), 8, 200, `{"seeds":["a","b"]}`), "a0 b0 x1 y1", 3, 1, false)
+}
+
+func TestHub(t *testing.T) {
+	kb := fakeKB("a-h", "h-p", "h-q", "p-r", "q-h2", "h2-s", "h2-t")
+	check(t, mustRun(t, kb, 3, 200, `{"seeds":["a"],"depth":3}`), "a0 h1", 1, 1, false)
+	// Expanded past the depth, and not walked on from.
+	a := mustRun(t, kb, 3, 200, `{"seeds":["a"],"expand":["h"]}`)
+	check(t, a, "a0 h1 p2 q2", 3, 1, false)
+	if !a.Nodes[1].Hub || !a.Nodes[1].Expanded || a.Nodes[1].Degree != 3 {
+		t.Errorf("hub node: %+v", a.Nodes[1])
+	}
+	check(t, mustRun(t, kb, 3, 200, `{"seeds":["a"],"depth":3,"expand":["h"]}`), "a0 h1 p2 q2", 3, 1, false)
+	// A seed hub is walked; expand on a page that is no hub does nothing.
+	check(t, mustRun(t, kb, 3, 200, `{"seeds":["h"],"depth":2}`), "a1 h0 h22 p1 q1 r2", 5, 1, false)
+	check(t, mustRun(t, kb, 8, 200, `{"seeds":["a"],"expand":["h"]}`), "a0 h1", 1, 1, false)
+}
+
+// A node an expanded hub adds is still walked from when the walk reaches it too.
+func TestExpandDoesNotStopTheWalk(t *testing.T) {
+	kb := fakeKB("a-h", "h-p", "h-q", "h-s", "a-b", "b-p", "p-r")
+	check(t, mustRun(t, kb, 4, 200, `{"seeds":["a"],"depth":3,"expand":["h"]}`), "a0 b1 h1 p2 q2 r3 s2", 7, 1, false)
+}
+
+func TestCutTakesTurns(t *testing.T) {
+	kb := fakeKB("a-a1", "a-a2", "a-a3", "a-a4", "b-b1", "b-b2")
+	check(t, mustRun(t, kb, 9, 6, `{"seeds":["a","b"]}`), "a0 a11 a21 b0 b11 b21", 4, 2, true)
+	check(t, mustRun(t, kb, 9, 7, `{"seeds":["a","b"]}`), "a0 a11 a21 a31 b0 b11 b21", 5, 2, true)
+	check(t, mustRun(t, kb, 9, 8, `{"seeds":["a","b"]}`), "a0 a11 a21 a31 a41 b0 b11 b21", 6, 2, false)
+}
+
+func TestMissingLinks(t *testing.T) {
+	a := mustRun(t, fakeKB("a-!gone", "a-b"), 2, 200, `{"seeds":["b"],"depth":2}`)
+	check(t, a, "a1 b0", 1, 1, false)
+	if a.Nodes[1].Degree != 1 {
+		t.Errorf("a missing page counts in the degree: %+v", a.Nodes[1])
+	}
+}
+
+func TestErrors(t *testing.T) {
+	kb := fakeKB("a-b", "a-!gone")
+	for args, want := range map[string]string{
+		`{"seeds":[]}`:              "seeds is empty",
+		`{"seeds":["zz"]}`:          "seed not found: zz",
+		`{"seeds":["!gone"]}`:       "seed not found: !gone",
+		`{"seeds":["a"],"depth":4}`: "depth must be",
+		`{"seeds":["a","b"]}`:       "more than max_nodes",
+	} {
+		if _, err := run(t, kb, 8, 1, args); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: got %v, want %q", args, err, want)
+		}
+	}
+}
+
+// A dense KB of 2000 pages must stay far from Meridian's step limit.
+func TestLargeKB(t *testing.T) {
+	var links []string
+	for i := 0; i < 2000; i++ {
+		for _, step := range []int{1, 7, 31, 101, 499} {
+			links = append(links, fmt.Sprintf("n%d-n%d", i, (i+step)%2000))
+		}
+	}
+	a := mustRun(t, fakeKB(links...), 50, 200, `{"seeds":["n0","n1000"],"depth":3}`)
+	if len(a.Nodes) != 200 || !a.Truncated {
+		t.Errorf("%d nodes, truncated %v", len(a.Nodes), a.Truncated)
+	}
+}

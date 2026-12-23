@@ -2,7 +2,7 @@
 
 Plugin Cartographer che mostra nell'Atlas solo il sottografo attorno ai concept scelti, senza modelli e a zero token.
 
-Stato: progettazione chiusa. La cartella `plugin/` non esiste ancora: si scrive seguendo `docs/spec.md` e gli ADR.
+Stato: la versione 0.1.0 è scritta e provata con `dev/`, non ancora installata su Meridian.
 
 ## Prima di lavorare
 
@@ -14,6 +14,8 @@ Stato: progettazione chiusa. La cartella `plugin/` non esiste ancora: si scrive 
 ## Struttura
 
 - `plugin/`: solo ciò che Cartographer installa, con `cartographer-plugin.yaml` alla sua radice. Ogni file qui dentro entra nel digest e obbliga a riapprovare il plugin.
+- `plugin/page/vendor/`: `d3-force` e dipendenze, copiate da npm. Non modificarle a mano.
+- `dev/`: test di `server.star` e server di prova, in Go. Fuori dal digest.
 - `docs/`, `GLOSSARY.md`, `AGENTS.md`, `.claude/`: fuori dal digest.
 - `.claude/skills/`: skill di terzi, fissate da `skills-lock.json`. Non modificarle a mano.
 
@@ -24,6 +26,18 @@ cartographer plugin validate plugin
 ```
 
 Lanciala dopo ogni modifica a `plugin/`. È offline e non installa nulla.
+
+```powershell
+go -C dev test .
+```
+
+Esegue `server.star` con l'interprete Starlark su grafi finti: lanciala dopo ogni modifica allo script.
+
+```powershell
+go run -C dev .
+```
+
+Apre su `http://127.0.0.1:8733` la pagina in sandbox, con la KB vera in sola lettura e senza approvare il plugin. Serve Chrome o un altro browser: il pannello browser dell'app Claude blocca i file della pagina.
 
 ## Regole
 
