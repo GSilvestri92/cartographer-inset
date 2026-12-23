@@ -208,6 +208,7 @@ def find(params):
 
 def read(params):
     c = kb.call("concept_read", id = params["id"], full = True)
+    out = kb.call("graph_neighbors", id = c["id"], direction = "out", depth = 1, limit = PAGE)
     meta = c.get("frontmatter") or {}
     return {
         "id": c["id"],
@@ -215,6 +216,7 @@ def read(params):
         "type": meta.get("type") or "",
         "status": meta.get("status") or "",
         "body": c.get("body") or "",
+        "links": [n["id"] for n in out["neighbors"] if not n.get("missing")],
     }
 
 
@@ -233,7 +235,8 @@ SUBGRAPH = {
 SUBGRAPH_HELP = (
     "The graph within depth links (1-3, default 1) of the seeds, either way: nodes with type, distance, degree and " +
     "group, and every link between them. A hub is shown but not walked through, unless it is a seed; expand lists hubs " +
-    "whose direct neighbours to add. truncated: true when max_nodes cut the answer."
+    "whose direct neighbours to add. distance follows the walk, so it never passes through a hub that is not expanded. " +
+    "truncated: true when max_nodes cut the answer."
 )
 
 tool("subgraph", subgraph, SUBGRAPH_HELP, params = SUBGRAPH, atlas = True)
@@ -250,7 +253,7 @@ tool(
 tool(
     "read",
     read,
-    "One concept: title, type, status and body.",
+    "One concept: title, type, status, body and the ids it links to.",
     params = {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
     atlas = True,
 )

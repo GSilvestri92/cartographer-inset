@@ -154,7 +154,7 @@ main { flex: 1; min-height: 0; display: flex; }
   #panel { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--line); }
 }
 
-/* Graph: what graph.js draws. Copied into Sextant with it. */
+/* Graph: what graph.js draws. Copied into Sextant with it and the two :root blocks, whose colours it uses. */
 #graph { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #graph:active { cursor: grabbing; }
 .slot-0 { --mark: var(--slot-0); }
@@ -171,13 +171,13 @@ main { flex: 1; min-height: 0; display: flex; }
 .group-name { fill: var(--muted); font-size: 13px; }
 .edge { stroke: var(--edge); stroke-width: 1.5; }
 .node { cursor: pointer; }
-.node:focus { outline: none; }
+.open:focus { outline: none; }
 .node .hit { fill: transparent; }
 .node .ring { fill: var(--surface); stroke: var(--mark); stroke-width: 2.5; }
 .node .label { fill: var(--text); font-size: 12px; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .node.seed .label { font-weight: 600; }
 .node.selected .label { fill: var(--accent); font-weight: 600; }
-.node.selected .hit, .node:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+.node.selected .hit, .open:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
 .badge circle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
 .badge path { stroke: var(--text); stroke-width: 2; }
 .badge:hover circle, .badge:focus-visible circle { stroke: var(--accent); stroke-width: 2.5; }

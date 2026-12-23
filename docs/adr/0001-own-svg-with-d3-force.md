@@ -11,4 +11,4 @@ The page runs in a sandbox, each of its files is part of the digest the user app
 
 The `d3-force` files are in `plugin/page/vendor/`, copied from the npm packages unchanged and not minified, so whoever approves the plugin can read them. Tested on 2026-12-23 with the CSP of Cartographer 0.33.0, they work as classic scripts.
 
-`graph.js` knows nothing of Inset's page or tools: Sextant copies it as it is, with `vendor/` and the "Graph" part of `style.css`.
+`graph.js` knows nothing of Inset's page or tools: Sextant copies it as it is, with `vendor/` and two parts of `style.css`: "Graph" and the `:root` blocks with the colours it uses.

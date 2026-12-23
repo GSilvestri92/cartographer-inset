@@ -5,6 +5,7 @@
 - **Edges.** It returns every edge between two visible nodes, even if both are at the maximum distance. Groups are computed on these edges, so two seeds can be in the same group even if they are farther apart than the depth. Hiding a link between two visible pages would be misleading.
 - **Cut.** Beyond `max_nodes`, the closest nodes are kept. At equal distance the seeds take one node each in turn, in id order, so a highly connected seed does not leave the others without neighbours. Every node that is kept still has a path to a seed. The answer carries `truncated`, without the total: counting it would mean visiting what is discarded.
 - **Expanded hubs.** The `expand` parameter lists the hubs whose direct neighbours are added, even beyond the depth, without going on from there. Turning them into seeds would have brought in their whole neighbourhood.
+- **Distance.** It is counted along the walk, so it does not pass through a hub that is not expanded, even if that way is shorter and its links are drawn. This is the distance that `depth` limits.
 
 ## Consequences
 

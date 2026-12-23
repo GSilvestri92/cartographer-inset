@@ -6,7 +6,7 @@
 
 A [Cartographer](https://github.com/BeppeTemp/cartographer) plugin that adds to the Atlas a focused view<br>of the graph around the concepts you choose. No models, zero tokens.
 
-![Version 0.1.1](https://img.shields.io/badge/version-0.1.1-2370cd)
+![Version 0.1.2](https://img.shields.io/badge/version-0.1.2-2370cd)
 ![Cartographer 0.33.0 or later](https://img.shields.io/badge/cartographer-%E2%89%A5%200.33.0-6a4ce2)
 ![KB access: read-only](https://img.shields.io/badge/KB%20access-read--only-008a17)
 [![MIT license](https://img.shields.io/badge/license-MIT-666666)](LICENSE)
@@ -89,7 +89,7 @@ To update, repeat the three steps: every version has a new digest.
 | Setting | Default | Meaning |
 |---|---|---|
 | `hub_degree` | `8` | Number of distinct linked pages from which a page is a hub. |
-| `max_nodes` | `200` | Maximum number of nodes in one answer. Beyond it, the nodes closest to the seeds are kept and the page says the graph is incomplete. |
+| `max_nodes` | `100` | Maximum number of nodes in one answer. Beyond it, the nodes closest to the seeds are kept and the page says the graph is incomplete. |
 
 ## 🛠️ Tools
 
@@ -97,10 +97,10 @@ To update, repeat the three steps: every version has a new digest.
 |---|---|
 | `subgraph` | The nodes and links around the seeds. Also exported for other plugins. |
 | `find` | Concepts that match a keyword search. |
-| `read` | One concept: title, type, status and body. |
+| `read` | One concept: title, type, status, body and the ids it links to. |
 
 > [!NOTE]
-> ⏱️ **Large graphs are slow.** Inset makes one KB call per node, about 75 ms each on Cartographer 0.33.0. A 24-node graph takes about 2 seconds, and one close to 200 nodes may time out.
+> ⏱️ **Large graphs are slow.** Inset makes one KB call per node, about 75 ms each on Cartographer 0.33.0. A 24-node graph takes about 2 seconds, and one of 100 nodes from 8 to about 40 seconds. If calls time out, set a longer `call_timeout` (up to `5m`) for the plugin in the Meridian configuration.
 
 ## 🧑‍💻 Development
 
@@ -108,6 +108,7 @@ To update, repeat the three steps: every version has a new digest.
 |---|---|
 | `cartographer plugin validate plugin` | Checks the plugin, offline. |
 | `go -C dev test .` | Tests `server.star` on made-up graphs. |
+| `node --test dev/page.test.mjs` | Tests the page's scripts, with Node.js 22 or later. |
 | `go run -C dev .` | Opens the page on your real KB, read-only. |
 | `go run -C dev . -demo` | Opens the page on the demo KB. |
 
@@ -120,4 +121,4 @@ To update, repeat the three steps: every version has a new digest.
 
 ## 📄 License
 
-[MIT](LICENSE). The files in `plugin/page/vendor/` are by Mike Bostock, under the [ISC license](plugin/page/vendor/LICENSE.txt). The skills in `.claude/skills/` come from [mattpocock/skills](https://github.com/mattpocock/skills) and keep that repository's license.
+[MIT](LICENSE). The files in `plugin/page/vendor/` are by Mike Bostock, under the [ISC license](plugin/page/vendor/LICENSE.txt). The skills in `.claude/skills/` come from [mattpocock/skills](https://github.com/mattpocock/skills) under the [MIT license](.claude/skills/LICENSE).

@@ -1,6 +1,6 @@
 schema: 2
 name: inset
-version: 0.1.1
+version: 0.1.2
 display_name: Inset
 description: A focused view of the graph around one or more concepts.
 cartographer: ">=0.33.0"
@@ -12,4 +12,4 @@ components:
     sdk: {page: 1}
 settings:
   hub_degree: {type: int, description: "Distinct linked pages from which a page is a hub.", default: 8}
-  max_nodes: {type: int, description: "Nodes per answer.", default: 200}
+  max_nodes: {type: int, description: "Nodes per answer.", default: 100}

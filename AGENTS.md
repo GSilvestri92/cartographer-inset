@@ -2,7 +2,7 @@
 
 A Cartographer plugin that shows in the Atlas only the subgraph around the chosen concepts, with no models and zero tokens.
 
-Status: version 0.1.1 is installed on the maintainer's local Meridian. An update requires a new copy with `plugin vendor`, the new digest in the configuration and a restart, always at the user's request.
+Status: version 0.1.2 is ready; the maintainer's local Meridian still has 0.1.1. An update requires a new copy with `plugin vendor`, the new digest in the configuration and a restart, always at the user's request.
 
 ## Before you start
 
@@ -15,7 +15,7 @@ Status: version 0.1.1 is installed on the maintainer's local Meridian. An update
 
 - `plugin/`: only what Cartographer installs, with `cartographer-plugin.yaml` at its root. Every file in here is part of the digest, so changing one means the plugin must be approved again.
 - `plugin/page/vendor/`: `d3-force` and its dependencies, copied from npm. Do not edit them by hand.
-- `dev/`: tests of `server.star`, dev server and the demo's made-up KB (`demo.json`), in Go. Outside the digest.
+- `dev/`: tests of `server.star` (Go) and of the page (`page.test.mjs`, Node.js), dev server and the demo's made-up KB (`demo.json`), in Go. Outside the digest.
 - `docs/`, `GLOSSARY.md`, `AGENTS.md`, `.claude/`: outside the digest.
 - `.claude/skills/`: third-party skills, pinned by `skills-lock.json`. Do not edit them by hand.
 
@@ -32,6 +32,12 @@ go -C dev test .
 ```
 
 Runs `server.star` with the Starlark interpreter on made-up graphs: run it after every change to the script.
+
+```powershell
+node --test dev/page.test.mjs
+```
+
+Runs the page's scripts on an imitation of the DOM: run it after every change to `plugin/page/`. GitHub runs both suites on every pull request (`.github/workflows/test.yml`), but not `plugin validate`.
 
 ```powershell
 go run -C dev .
