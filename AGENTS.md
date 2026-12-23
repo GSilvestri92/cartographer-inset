@@ -2,7 +2,7 @@
 
 Plugin Cartographer che mostra nell'Atlas solo il sottografo attorno ai concept scelti, senza modelli e a zero token.
 
-Stato: la versione 0.1.0 è installata sul Meridian locale. Un aggiornamento richiede una nuova copia con `plugin vendor`, il nuovo digest nella configurazione e un riavvio, sempre su richiesta dell'utente.
+Stato: la versione 0.1.1 è nel repository; sul Meridian locale è installata la 0.1.0. Un aggiornamento richiede una nuova copia con `plugin vendor`, il nuovo digest nella configurazione e un riavvio, sempre su richiesta dell'utente.
 
 ## Prima di lavorare
 
@@ -46,7 +46,7 @@ Apre su `http://127.0.0.1:8733` la pagina in sandbox, con la KB vera in sola let
 - Dichiara nel manifest il minimo dei permessi.
 - Mai chiavi o token nei file o nei `settings`: solo variabili d'ambiente.
 - Fine riga LF: il digest dipende dai byte.
-- Documentazione in italiano, tranne `README.md` in inglese; manifest, codice e descrizioni dei tool in inglese.
+- Documentazione in italiano, tranne `README.md` in inglese; interfaccia, manifest, codice e descrizioni dei tool in inglese.
 - La pagina gira in sandbox: niente rete, niente script in linea, niente moduli ES. Parla solo con i tool del proprio plugin registrati `atlas=True` e `writes=False`.
 - `server.star` è un file solo, senza `load()`; Starlark non ha `while`, ricorsione né `try`.
 - L'export `subgraph` è il contratto con Sextant: cambiarlo richiede una nuova versione del plugin.

@@ -1,6 +1,6 @@
 schema: 2
 name: inset
-version: 0.1.0
+version: 0.1.1
 display_name: Inset
 description: A focused view of the graph around one or more concepts.
 cartographer: ">=0.33.0"

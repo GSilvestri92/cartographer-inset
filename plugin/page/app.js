@@ -55,10 +55,10 @@
     let text = "";
     if (errors.length) {
       text = errors.some((e) => /\bbusy\b/.test(e.message))
-        ? "Il server è occupato da un altro plugin."
-        : `La richiesta non è riuscita: ${errors[0].message}`;
-    } else if (slow.size) text = "In attesa del server. Il grafo già disegnato resta utilizzabile.";
-    else if (cut) text = `Grafo incompleto: sono mostrati solo i ${state.answer.nodes.length} nodi più vicini ai seed.`;
+        ? "The server is busy with another plugin."
+        : `The request failed: ${errors[0].message}`;
+    } else if (slow.size) text = "Waiting for the server. You can keep using the graph already drawn.";
+    else if (cut) text = `Incomplete graph: only the ${state.answer.nodes.length} nodes closest to the seeds are shown.`;
     $("notice").hidden = !text;
     $("notice").className = errors.length ? "error" : slow.size ? "waiting" : "cut";
     $("notice-text").textContent = text;
@@ -128,7 +128,7 @@
     $("seeds").replaceChildren(...state.seeds.map(({ id, title }) => {
       const item = document.createElement("li");
       button(title, () => openConcept(id), item, "name").title = id;
-      button("×", () => removeSeed(id), item).setAttribute("aria-label", `Togli ${title}`);
+      button("×", () => removeSeed(id), item).setAttribute("aria-label", `Remove ${title}`);
       return item;
     }));
     for (const b of document.querySelectorAll("[data-depth]")) {
@@ -164,7 +164,7 @@
       path.setAttribute("class", "mark");
       path.setAttribute("d", shape);
       svg.append(path);
-      label.append(box, svg, `${type || "senza tipo"} (${counts.get(type)})`);
+      label.append(box, svg, `${type || "no type"} (${counts.get(type)})`);
       return label;
     }));
   }
@@ -199,7 +199,7 @@
       if (!results.length) {
         const item = document.createElement("li");
         item.className = "none";
-        item.textContent = "Nessun concept trovato.";
+        item.textContent = "No concepts found.";
         list.append(item);
       }
       list.hidden = false;
@@ -257,9 +257,9 @@
     actions.replaceChildren();
     if (!id) return;
     const node = state.answer?.nodes.find((n) => n.id === id);
-    if (state.seeds.some((s) => s.id === id)) button("Togli dai seed", () => removeSeed(id), actions);
-    else button("Aggiungi ai seed", () => addSeed(id, $("panel-title").textContent), actions);
-    if (node?.hub && !node.seed) button(node.expanded ? "Richiudi" : "Espandi", () => toggleHub(id), actions);
+    if (state.seeds.some((s) => s.id === id)) button("Remove from seeds", () => removeSeed(id), actions);
+    else button("Add to seeds", () => addSeed(id, $("panel-title").textContent), actions);
+    if (node?.hub && !node.seed) button(node.expanded ? "Collapse" : "Expand", () => toggleHub(id), actions);
   }
 
   $("close").addEventListener("click", () => {

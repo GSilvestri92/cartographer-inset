@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <meta charset="utf-8">
-<title>Inset, prova</title>
+<title>Inset dev server</title>
 <style>
   body { margin: 0; font: 13px system-ui; display: flex; flex-direction: column; height: 100vh; background: #ddd; }
   header { padding: 4px 8px; display: flex; gap: 12px; align-items: center; }
   iframe { flex: 1; border: 0; }
 </style>
 <header>
-  <strong>Prova di Inset</strong>
-  <button id="theme">Cambia tema</button>
-  <label><input type="checkbox" id="slow"> rallenta di 3 s</label>
-  <label><input type="checkbox" id="busy"> fallisci con busy</label>
+  <strong>Inset dev server</strong>
+  <button id="theme">Switch theme</button>
+  <label><input type="checkbox" id="slow"> slow down by 3 s</label>
+  <label><input type="checkbox" id="busy"> fail with busy</label>
 </header>
 <iframe id="frame" sandbox="allow-scripts" src="/page/index.html"></iframe>
 <script>

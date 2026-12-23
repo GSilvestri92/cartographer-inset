@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,32 +9,32 @@
 <body>
   <header>
     <div class="search">
-      <input id="query" type="search" placeholder="Cerca un concept da aggiungere" aria-label="Cerca un concept" autocomplete="off">
+      <input id="query" type="search" placeholder="Search for a concept to add" aria-label="Search for a concept" autocomplete="off">
       <ul id="results" hidden></ul>
     </div>
-    <div class="depth" role="group" aria-label="Profondità">
-      <span>Profondità</span>
+    <div class="depth" role="group" aria-label="Depth">
+      <span>Depth</span>
       <button data-depth="1">1</button>
       <button data-depth="2">2</button>
       <button data-depth="3">3</button>
     </div>
-    <ul id="seeds" aria-label="Seed"></ul>
+    <ul id="seeds" aria-label="Seeds"></ul>
   </header>
   <div id="notice" role="status" hidden>
     <span id="notice-text"></span>
-    <button id="retry" hidden>Riprova</button>
+    <button id="retry" hidden>Retry</button>
   </div>
   <main>
     <section id="stage">
-      <svg id="graph" role="group" aria-label="Grafo dei concept"></svg>
-      <p id="empty">Cerca un concept e sceglilo come seed: qui compaiono le pagine collegate.</p>
-      <div id="legend" role="group" aria-label="Tipi" hidden></div>
-      <button id="fit" hidden>Adatta alla vista</button>
+      <svg id="graph" role="group" aria-label="Concept graph"></svg>
+      <p id="empty">Search for a concept and pick it as a seed: its linked pages appear here.</p>
+      <div id="legend" role="group" aria-label="Types" hidden></div>
+      <button id="fit" hidden>Fit to view</button>
     </section>
     <aside id="panel" aria-label="Concept" hidden>
       <div class="panel-bar">
         <span id="panel-meta"></span>
-        <button id="close" aria-label="Chiudi">×</button>
+        <button id="close" aria-label="Close">×</button>
       </div>
       <h1 id="panel-title"></h1>
       <div id="panel-actions"></div>
