@@ -9,7 +9,7 @@ A concept the user chose as a starting point. Its distance is 0.
 _Avoid_: root, origin, focus
 
 **Distance**:
-The minimum number of links, in either direction, between a node and the closest seed.
+The minimum number of links, in either direction, between a node and the closest seed, without passing through a hub that is neither a seed nor expanded.
 _Avoid_: level, hop
 
 **Depth**:

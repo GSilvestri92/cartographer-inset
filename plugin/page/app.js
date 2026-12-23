@@ -13,38 +13,45 @@
   const graph = createGraph($("graph"), { onOpen: (n) => openConcept(n.id), onToggle: (n) => toggleHub(n.id) });
 
   // Calls. Only the last one of each kind counts: a late answer is dropped.
+  // The server runs them one at a time, so each kind has one call in flight and
+  // sends only the last of those asked meanwhile.
   // While one waits the page stays usable; one that failed can be run again.
-  const latest = {};
+  const latest = {}; // kind -> the call that counts, until it is answered
+  const running = new Set();
   const failed = new Map(); // kind -> {message, again}
   const slow = new Set();
 
-  async function ask(kind, tool, args, done, again) {
-    const turn = (latest[kind] = {});
+  function ask(kind, tool, args, done, again) {
+    const turn = (latest[kind] = { tool, args, done, again });
     failed.delete(kind);
     slow.delete(kind);
-    const timer = setTimeout(() => {
+    setTimeout(() => {
+      if (latest[kind] !== turn) return;
       slow.add(kind);
       showNotice();
     }, 400);
     showNotice();
-    try {
-      const answer = await atlas.call(tool, args);
-      if (latest[kind] === turn) done(answer);
-    } catch (error) {
-      if (latest[kind] === turn) failed.set(kind, { message: error.message, again });
-    } finally {
-      clearTimeout(timer);
-      if (latest[kind] === turn) {
-        slow.delete(kind);
-        showNotice();
-      }
-    }
+    if (!running.has(kind)) send(kind);
   }
 
-  // Forget a call: its answer no longer matters.
-  function drop(kind) {
+  async function send(kind) {
+    const turn = latest[kind];
+    running.add(kind);
+    try {
+      const answer = await atlas.call(turn.tool, turn.args);
+      if (latest[kind] === turn) turn.done(answer);
+    } catch (error) {
+      if (latest[kind] === turn) failed.set(kind, { message: error.message, again: turn.again });
+    }
+    running.delete(kind);
+    if (latest[kind] === turn) drop(kind, failed.has(kind));
+    else if (latest[kind]) send(kind);
+  }
+
+  // Forget a call: its answer has come, or no longer matters.
+  function drop(kind, keepError = false) {
     latest[kind] = null;
-    failed.delete(kind);
+    if (!keepError) failed.delete(kind);
     slow.delete(kind);
     showNotice();
   }
@@ -55,7 +62,7 @@
     let text = "";
     if (errors.length) {
       text = errors.some((e) => /\bbusy\b/.test(e.message))
-        ? "The server is busy with another plugin."
+        ? "The server is busy. Try again in a moment."
         : `The request failed: ${errors[0].message}`;
     } else if (slow.size) text = "Waiting for the server. You can keep using the graph already drawn.";
     else if (cut) text = `Incomplete graph: only the ${state.answer.nodes.length} nodes closest to the seeds are shown.`;
@@ -244,7 +251,7 @@
       $("panel-title").textContent = concept.title;
       // The body often opens with its own title: do not show it twice.
       const body = concept.body.trimStart().replace(/^# (.*)(\n|$)/, (all, title) => (title.trim() === concept.title ? "" : all));
-      $("panel-body").replaceChildren(renderMarkdown(body, openConcept));
+      $("panel-body").replaceChildren(renderMarkdown(body, openConcept, concept));
       $("panel").scrollTop = 0;
       graph.select(id);
       drawActions();
@@ -254,12 +261,15 @@
   function drawActions() {
     const id = state.open;
     const actions = $("panel-actions");
+    const focused = [...actions.children].indexOf(document.activeElement);
     actions.replaceChildren();
     if (!id) return;
     const node = state.answer?.nodes.find((n) => n.id === id);
     if (state.seeds.some((s) => s.id === id)) button("Remove from seeds", () => removeSeed(id), actions);
     else button("Add to seeds", () => addSeed(id, $("panel-title").textContent), actions);
     if (node?.hub && !node.seed) button(node.expanded ? "Collapse" : "Expand", () => toggleHub(id), actions);
+    // The buttons are new: whoever uses the keyboard stays where they were.
+    if (focused >= 0) (actions.children[focused] || actions.children[0]).focus();
   }
 
   $("close").addEventListener("click", () => {

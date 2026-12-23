@@ -189,11 +189,101 @@ func TestDemoKB(t *testing.T) {
 	for args, want := range map[string][2]int{ // nodes, groups
 		`{"seeds":["systems/checkout","systems/catalog-search"]}`:                                         {8, 2},
 		`{"seeds":["systems/checkout","systems/catalog-search"],"depth":2}`:                               {12, 1},
+		`{"seeds":["systems/checkout","systems/catalog-search"],"depth":3}`:                               {13, 1},
+		`{"seeds":["systems/checkout","systems/payments-api"]}`:                                           {6, 1},
 		`{"seeds":["systems/checkout","systems/catalog-search"],"depth":2,"expand":["systems/platform"]}`: {17, 1},
 	} {
 		a := mustRun(t, kb, 8, 200, args)
 		if got := [2]int{len(a.Nodes), a.Groups}; got != want {
 			t.Errorf("%s: got %v, want %v", args, got, want)
+		}
+	}
+}
+
+// Distance follows the walk: the shorter way through a closed hub does not count.
+func TestDistanceAvoidsClosedHubs(t *testing.T) {
+	kb := fakeKB("a-h", "h-p", "h-q", "h-r", "a-b", "b-c", "c-p")
+	check(t, mustRun(t, kb, 4, 200, `{"seeds":["a"],"depth":3}`), "a0 b1 c2 h1 p3", 5, 1, false)
+}
+
+// scripted answers each tool with a function of its arguments.
+func scripted(answers map[string]func(in map[string]any) string) kbCall {
+	return func(tool, args string) (string, error) {
+		var in map[string]any
+		if err := json.Unmarshal([]byte(args), &in); err != nil {
+			return "", err
+		}
+		if answers[tool] == nil {
+			return "", fmt.Errorf("unexpected tool %s", tool)
+		}
+		return answers[tool](in), nil
+	}
+}
+
+func TestPagesAndCutNeighbours(t *testing.T) {
+	kb := scripted(map[string]func(map[string]any) string{
+		"concept_list": func(in map[string]any) string {
+			if in["offset"].(float64) == 0 {
+				return `{"results":[{"id":"a"}],"truncated":true,"next_offset":1}`
+			}
+			return `{"results":[{"id":"b"}]}`
+		},
+		"graph_neighbors": func(in map[string]any) string {
+			if in["id"] == "a" {
+				return `{"neighbors":[{"id":"b"}],"truncated":true,"total":1500}`
+			}
+			return `{"neighbors":[{"id":"a"}]}`
+		},
+	})
+	a := mustRun(t, kb, 8, 200, `{"seeds":["a"]}`)
+	check(t, a, "a0 b1", 1, 1, true)
+	if a.Nodes[0].Degree != 1500 {
+		t.Errorf("degree of a cut list: %+v", a.Nodes[0])
+	}
+}
+
+func TestFindAndRead(t *testing.T) {
+	kb := scripted(map[string]func(map[string]any) string{
+		"search": func(in map[string]any) string {
+			if in["query"] != "x" || in["record_miss"] != false {
+				t.Errorf("search arguments: %v", in)
+			}
+			return `{"results":[{"id":"m/x"}]}`
+		},
+		"concept_read": func(map[string]any) string {
+			return `{"id":"m/x","frontmatter":{"title":"X","type":"T"},"body":"text"}`
+		},
+		"graph_neighbors": func(in map[string]any) string {
+			if in["direction"] != "out" {
+				t.Errorf("graph_neighbors arguments: %v", in)
+			}
+			return `{"neighbors":[{"id":"m/y"},{"id":"m/gone","missing":true}]}`
+		},
+	})
+	p, err := loadPlugin("../plugin/server.star", map[string]int{"hub_degree": 8, "max_nodes": 100}, kb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ tool, args, want string }{
+		{"find", `{"query":" x "}`, `{"results":[{"id":"m/x","status":"","title":"m/x","type":""}]}`},
+		{"read", `{"id":"m/x"}`, `{"body":"text","id":"m/x","links":["m/y"],"status":"","title":"X","type":"T"}`},
+	} {
+		if got, err := p.call(c.tool, c.args); err != nil || got != c.want {
+			t.Errorf("%s: got %s, %v; want %s", c.tool, got, err, c.want)
+		}
+	}
+	if _, err := p.call("find", `{"query":" "}`); err == nil {
+		t.Error("an empty query must fail")
+	}
+}
+
+func TestLocalHost(t *testing.T) {
+	for host, want := range map[string]bool{
+		"127.0.0.1:8733": true, "localhost:8733": true, "[::1]:8733": true, "[::1]": true,
+		"evil.example:8733": false, "127.0.0.1.evil.example": false, "": false,
+	} {
+		if localHost(host) != want {
+			t.Errorf("localHost(%q) is not %v", host, want)
 		}
 	}
 }

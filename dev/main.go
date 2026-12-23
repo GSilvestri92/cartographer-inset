@@ -10,8 +10,10 @@ import (
 	"flag"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 )
@@ -62,11 +64,20 @@ func (b *bridge) call(tool, args string) (string, error) {
 	return a.Text, nil
 }
 
+// localHost tells whether a Host header names this machine by address. A name
+// other than localhost could be a foreign page's, pointed here by its DNS.
+func localHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return host == "localhost" || net.ParseIP(strings.Trim(host, "[]")) != nil
+}
+
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8733", "listen address")
 	provider := flag.String("provider", "claude", "provider of cartographer call")
 	hub := flag.Int("hub", 8, "hub_degree")
-	max := flag.Int("max", 200, "max_nodes")
+	max := flag.Int("max", 100, "max_nodes")
 	demo := flag.Bool("demo", false, "serve the made-up KB in demo.json instead of the real one")
 	flag.Parse()
 
@@ -94,6 +105,10 @@ func main() {
 		files.ServeHTTP(w, r)
 	})
 	http.HandleFunc("/call", func(w http.ResponseWriter, r *http.Request) {
+		if !localHost(r.Host) {
+			http.Error(w, "unknown host", http.StatusForbidden)
+			return
+		}
 		// Only the host page may call: it sends JSON, which a foreign page cannot do unasked.
 		if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "POST JSON only", http.StatusBadRequest)
