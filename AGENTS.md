@@ -15,7 +15,7 @@ Stato: la versione 0.1.0 è installata sul Meridian locale. Un aggiornamento ric
 
 - `plugin/`: solo ciò che Cartographer installa, con `cartographer-plugin.yaml` alla sua radice. Ogni file qui dentro entra nel digest e obbliga a riapprovare il plugin.
 - `plugin/page/vendor/`: `d3-force` e dipendenze, copiate da npm. Non modificarle a mano.
-- `dev/`: test di `server.star` e server di prova, in Go. Fuori dal digest.
+- `dev/`: test di `server.star`, server di prova e KB inventata della demo (`demo.json`), in Go. Fuori dal digest.
 - `docs/`, `GLOSSARY.md`, `AGENTS.md`, `.claude/`: fuori dal digest.
 - `.claude/skills/`: skill di terzi, fissate da `skills-lock.json`. Non modificarle a mano.
 
@@ -37,7 +37,7 @@ Esegue `server.star` con l'interprete Starlark su grafi finti: lanciala dopo ogn
 go run -C dev .
 ```
 
-Apre su `http://127.0.0.1:8733` la pagina in sandbox, con la KB vera in sola lettura e senza approvare il plugin. Serve Chrome o un altro browser: il pannello browser dell'app Claude blocca i file della pagina.
+Apre su `http://127.0.0.1:8733` la pagina in sandbox, con la KB vera in sola lettura e senza approvare il plugin. Serve Chrome o un altro browser: il pannello browser dell'app Claude blocca i file della pagina. Con `-demo` usa la KB inventata, senza Cartographer: immagini e GIF del README (`docs/media/`) vengono da lì, mai dalla KB vera.
 
 ## Regole
 
@@ -46,7 +46,7 @@ Apre su `http://127.0.0.1:8733` la pagina in sandbox, con la KB vera in sola let
 - Dichiara nel manifest il minimo dei permessi.
 - Mai chiavi o token nei file o nei `settings`: solo variabili d'ambiente.
 - Fine riga LF: il digest dipende dai byte.
-- Documentazione in italiano; manifest, codice e descrizioni dei tool in inglese.
+- Documentazione in italiano, tranne `README.md` in inglese; manifest, codice e descrizioni dei tool in inglese.
 - La pagina gira in sandbox: niente rete, niente script in linea, niente moduli ES. Parla solo con i tool del proprio plugin registrati `atlas=True` e `writes=False`.
 - `server.star` è un file solo, senza `load()`; Starlark non ha `while`, ricorsione né `try`.
 - L'export `subgraph` è il contratto con Sextant: cambiarlo richiede una nuova versione del plugin.

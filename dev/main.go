@@ -1,6 +1,6 @@
 // The dev server frames plugin/page as the Atlas does (same sandbox, same
 // messages) and answers its calls with plugin/server.star, reading the KB
-// through "cartographer call". Local use only: go run . [-provider claude]
+// through "cartographer call". Local use only: go run . [-provider claude | -demo]
 package main
 
 import (
@@ -67,9 +67,19 @@ func main() {
 	provider := flag.String("provider", "claude", "provider of cartographer call")
 	hub := flag.Int("hub", 8, "hub_degree")
 	max := flag.Int("max", 200, "max_nodes")
+	demo := flag.Bool("demo", false, "serve the made-up KB in demo.json instead of the real one")
 	flag.Parse()
 
-	kb, err := openBridge(*provider)
+	var kb kbCall
+	var err error
+	if *demo {
+		kb, err = demoKB("demo.json")
+	} else {
+		var b *bridge
+		if b, err = openBridge(*provider); err == nil {
+			kb = b.call
+		}
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -104,7 +114,7 @@ func main() {
 		defer slot.Unlock()
 		start := time.Now()
 		// Loaded at each call, so an edit of server.star needs no restart.
-		p, err := loadPlugin("../plugin/server.star", map[string]int{"hub_degree": *hub, "max_nodes": *max}, kb.call)
+		p, err := loadPlugin("../plugin/server.star", map[string]int{"hub_degree": *hub, "max_nodes": *max}, kb)
 		out := ""
 		if err == nil {
 			out, err = p.call(in.Tool, string(in.Args))

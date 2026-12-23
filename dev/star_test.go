@@ -179,3 +179,21 @@ func TestLargeKB(t *testing.T) {
 		t.Errorf("%d nodes, truncated %v", len(a.Nodes), a.Truncated)
 	}
 }
+
+// The demo in the README: two groups, joined at depth 2 by a hub that opens.
+func TestDemoKB(t *testing.T) {
+	kb, err := demoKB("demo.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for args, want := range map[string][2]int{ // nodes, groups
+		`{"seeds":["systems/checkout","systems/catalog-search"]}`:                                         {8, 2},
+		`{"seeds":["systems/checkout","systems/catalog-search"],"depth":2}`:                               {12, 1},
+		`{"seeds":["systems/checkout","systems/catalog-search"],"depth":2,"expand":["systems/platform"]}`: {17, 1},
+	} {
+		a := mustRun(t, kb, 8, 200, args)
+		if got := [2]int{len(a.Nodes), a.Groups}; got != want {
+			t.Errorf("%s: got %v, want %v", args, got, want)
+		}
+	}
+}
