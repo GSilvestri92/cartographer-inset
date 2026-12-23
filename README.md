@@ -49,7 +49,7 @@ The bookshop in the demo is made up.
 
 ## 🚀 Try it without installing
 
-You need [Go](https://go.dev/dl/) 1.22 or later and a browser. You don't need Cartographer or a KB.
+You need [Go](https://go.dev/dl/) 1.26 or later and a browser. You don't need Cartographer or a KB.
 
 ```sh
 git clone https://github.com/GSilvestri92/cartographer-inset.git
@@ -108,11 +108,13 @@ To update, repeat the three steps: every version has a new digest.
 |---|---|
 | `cartographer plugin validate plugin` | Checks the plugin, offline. |
 | `go -C dev test .` | Tests `server.star` on made-up graphs. |
-| `node --test dev/page.test.mjs` | Tests the page's scripts, with Node.js 22 or later. |
+| `node --test "dev/*.test.mjs"` | Tests the page's scripts, with Node.js 22 or later. |
 | `go run -C dev .` | Opens the page on your real KB, read-only. |
 | `go run -C dev . -demo` | Opens the page on the demo KB. |
 
-📚 Project documentation: [specification](docs/spec.md), [decisions](docs/adr/), [glossary](GLOSSARY.md) and [rules for agents](AGENTS.md).
+The dev server needs Chrome or another browser: the Claude app's browser pane blocks the page's files. GitHub runs both test suites on every pull request, but not `plugin validate`.
+
+📚 Project documentation: [specification](docs/spec.md), [decisions](docs/adr/), [glossary](GLOSSARY.md), [changelog](CHANGELOG.md) and [rules for agents](AGENTS.md).
 
 ## 🧭 Related plugins
 

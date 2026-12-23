@@ -18,9 +18,16 @@ const maxSteps = 20_000_000
 // kbCall answers kb.call: JSON arguments in, JSON result out.
 type kbCall func(tool, args string) (string, error)
 
+type registered struct {
+	impl   starlark.Callable
+	writes bool
+	atlas  bool
+}
+
 type plugin struct {
-	tools map[string]starlark.Value
-	steps uint64 // of the last call
+	tools   map[string]registered
+	exports map[string]registered
+	steps   uint64 // of the last call
 }
 
 func loadPlugin(path string, settings map[string]int, call kbCall) (*plugin, error) {
@@ -28,16 +35,19 @@ func loadPlugin(path string, settings map[string]int, call kbCall) (*plugin, err
 	if err != nil {
 		return nil, err
 	}
-	p := &plugin{tools: map[string]starlark.Value{}}
-	register := func(served bool) *starlark.Builtin {
-		return starlark.NewBuiltin("tool", func(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	p := &plugin{
+		tools:   map[string]registered{},
+		exports: map[string]registered{},
+	}
+	register := func(label string, target map[string]registered) *starlark.Builtin {
+		return starlark.NewBuiltin(label, func(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
 			var name, desc string
 			var impl starlark.Callable
 			var params *starlark.Dict
 			var writes, atlas bool
 			err := starlark.UnpackArgs(b.Name(), args, kwargs, "name", &name, "impl", &impl, "description", &desc, "params?", &params, "writes?", &writes, "atlas?", &atlas)
-			if served {
-				p.tools[name] = impl
+			if err == nil {
+				target[name] = registered{impl: impl, writes: writes, atlas: atlas}
 			}
 			return starlark.None, err
 		})
@@ -65,8 +75,8 @@ func loadPlugin(path string, settings map[string]int, call kbCall) (*plugin, err
 		set.SetKey(starlark.String(k), starlark.MakeInt(v))
 	}
 	env := starlark.StringDict{
-		"tool":     register(true),
-		"export":   register(false),
+		"tool":     register("tool", p.tools),
+		"export":   register("export", p.exports),
 		"settings": set,
 		"json":     json.Module,
 		"kb":       starlarkstruct.FromStringDict(starlarkstruct.Default, starlark.StringDict{"call": kb}),
@@ -76,11 +86,23 @@ func loadPlugin(path string, settings map[string]int, call kbCall) (*plugin, err
 }
 
 func (p *plugin) call(tool, args string) (string, error) {
-	impl, ok := p.tools[tool]
+	r, ok := p.tools[tool]
 	if !ok {
 		return "", fmt.Errorf("unknown tool %q", tool)
 	}
-	th := &starlark.Thread{Name: tool}
+	return p.invoke(tool, r.impl, args)
+}
+
+func (p *plugin) callExport(name, args string) (string, error) {
+	r, ok := p.exports[name]
+	if !ok {
+		return "", fmt.Errorf("unknown export %q", name)
+	}
+	return p.invoke(name, r.impl, args)
+}
+
+func (p *plugin) invoke(name string, impl starlark.Callable, args string) (string, error) {
+	th := &starlark.Thread{Name: name}
 	th.SetMaxExecutionSteps(maxSteps)
 	in, err := decode(th, args)
 	if err != nil {

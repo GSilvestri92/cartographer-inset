@@ -1,6 +1,6 @@
 module inset/dev
 
-go 1.22
+go 1.26.12
 
 require go.starlark.net v0.0.0-20240725214946-42030a7cedce
 
