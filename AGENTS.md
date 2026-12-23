@@ -2,11 +2,11 @@
 
 Plugin Cartographer che mostra nell'Atlas solo il sottografo attorno ai concept scelti, senza modelli e a zero token.
 
-Stato: progettazione. La cartella `plugin/` non esiste ancora: prima si chiudono le domande aperte di `docs/spec.md`.
+Stato: progettazione chiusa. La cartella `plugin/` non esiste ancora: si scrive seguendo `docs/spec.md` e gli ADR.
 
 ## Prima di lavorare
 
-- Leggi `docs/spec.md`: requisiti, manifest, vincoli verificati, criteri di accettazione e domande aperte.
+- Leggi `docs/spec.md`: requisiti, manifest, vincoli verificati, criteri di accettazione.
 - Decisioni: un ADR per file in `docs/adr/` (`NNNN-slug.md`). Termini del dominio: `GLOSSARY.md` alla radice, solo definizioni. Nascono durante il lavoro, con la skill `grill-with-docs`: non crearli vuoti.
 - Gli ADR sono vincolanti. Se una richiesta ne contraddice uno, segnalalo prima di procedere. Se un ADR e la specifica divergono, vale l'ADR e la specifica va corretta.
 - Per il comportamento di Cartographer consulta la documentazione della versione installata, mai la memoria: `cartographer docs graph_context query="<parole chiave>"`.
