@@ -2,7 +2,7 @@
 
 Plugin Cartographer che mostra nell'Atlas solo il sottografo attorno ai concept scelti, senza modelli e a zero token.
 
-Stato: la versione 0.1.1 è nel repository; sul Meridian locale è installata la 0.1.0. Un aggiornamento richiede una nuova copia con `plugin vendor`, il nuovo digest nella configurazione e un riavvio, sempre su richiesta dell'utente.
+Stato: la versione 0.1.1 è installata sul Meridian locale. Un aggiornamento richiede una nuova copia con `plugin vendor`, il nuovo digest nella configurazione e un riavvio, sempre su richiesta dell'utente.
 
 ## Prima di lavorare
 
