@@ -109,4 +109,8 @@ plugins:
 
 La versione 0.1.0 è scritta e supera `plugin validate`. È provata fuori da Meridian con il server di prova in `dev/`, che legge la KB vera, esegue `server.star` con l'interprete Starlark e mostra la pagina con la stessa CSP di Cartographer 0.33.0. I criteri da 1 a 5 sono soddisfatti e `d3-force` funziona nella sandbox. Con 200 nodi la pagina calcola le posizioni in circa 0,2 secondi.
 
-Restano da provare l'installazione su Meridian, che richiede l'approvazione dell'utente, l'export `subgraph` chiamato da un altro plugin e il tempo di `subgraph` con 200 nodi sul server vero.
+Dal 2026-12-23 è installata sul Meridian locale, con `plugins_dir` in `C:\Users\Neko\cartographer-plugins`. Tool e pagina funzionano nell'Atlas.
+
+**Limite noto: il tempo.** Sul server vero ogni `kb.call` richiede circa 75 ms, qualunque sia il tool, e `subgraph` ne fa una per nodo. Tutta la KB (24 nodi) richiede circa 2 secondi a server scarico e fino a 9 sotto carico. In proporzione, 200 nodi richiederebbero da 15 a oltre 60 secondi, quindi potrebbero superare il tempo massimo di una chiamata. Cartographer 0.33.0 non ha un tool adatto a leggere i link di più pagine in una volta.
+
+Resta da provare l'export `subgraph` chiamato da un altro plugin.

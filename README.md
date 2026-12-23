@@ -2,7 +2,7 @@
 
 Plugin per [Cartographer](https://github.com/BeppeTemp/cartographer): una vista dell'Atlas che mostra solo il sottografo attorno ai concept scelti.
 
-**Stato: 0.1.0**, provata con il server in `dev/` e non ancora installata su Meridian.
+**Stato: 0.1.0**, installata e provata su un Meridian locale.
 
 ## Documentazione
 

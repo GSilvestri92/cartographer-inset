@@ -8,4 +8,4 @@
 
 ## Consequences
 
-`graph_neighbors` restituisce id e distanze, non gli archi: serve una chiamata per ogni nodo visibile. Le stesse chiamate danno il grado, e quindi dicono quali nodi sono hub. Il tempo con 200 nodi è da misurare.
+`graph_neighbors` restituisce id e distanze, non gli archi: serve una chiamata per ogni nodo visibile. Le stesse chiamate danno il grado, e quindi dicono quali nodi sono hub. Ogni chiamata costa circa 75 ms su Meridian 0.33.0: il tempo cresce con i nodi, vedi «Stato» nella specifica.
