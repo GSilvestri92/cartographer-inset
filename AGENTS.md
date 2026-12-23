@@ -2,7 +2,7 @@
 
 A Cartographer plugin that shows in the Atlas only the subgraph around the chosen concepts, with no models and zero tokens.
 
-Status: version 0.1.2 is ready; the maintainer's local Meridian still has 0.1.1. An update requires a new copy with `plugin vendor`, the new digest in the configuration and a restart, always at the user's request.
+Status: version 0.1.2 is installed on the maintainer's local Meridian. An update requires a new copy with `plugin vendor`, the new digest in the configuration and a restart, always at the user's request.
 
 ## Before you start
 
