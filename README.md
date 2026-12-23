@@ -111,7 +111,7 @@ To update, repeat the three steps: every version has a new digest.
 | `go run -C dev .` | Opens the page on your real KB, read-only. |
 | `go run -C dev . -demo` | Opens the page on the demo KB. |
 
-📚 The project documentation is in Italian: [specification](docs/spec.md), [decisions](docs/adr/), [glossary](GLOSSARY.md) and [rules for agents](AGENTS.md).
+📚 Project documentation: [specification](docs/spec.md), [decisions](docs/adr/), [glossary](GLOSSARY.md) and [rules for agents](AGENTS.md).
 
 ## 🧭 Related plugins
 

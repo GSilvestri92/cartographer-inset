@@ -1,10 +1,12 @@
-# Specifica di Inset
+# Inset specification
 
-Fonte: [proposta di requisito](https://claude.ai/artifact/9ByRPAXPsr88goqcyyA1bZ#0c2df610-74ea), letta il 2026-12-23. Le parti segnate **Verifica** vengono dal controllo fatto lo stesso giorno sulla documentazione di Cartographer 0.33.0, la versione installata.
+Source: [requirement proposal](https://claude.ai/artifact/9ByRPAXPsr88goqcyyA1bZ#0c2df610-74ea), read on 2026-12-23. The parts marked **Verified** come from a check made the same day against the documentation of Cartographer 0.33.0, the version installed at the time.
 
-Inset disegna il vicinato di uno o più concept, senza modelli e a zero token. In cartografia l'inset è il riquadro che ingrandisce una zona della carta.
+Inset draws the neighbourhood of one or more concepts, with no models and zero tokens. In cartography, an inset is the box that enlarges one area of a map.
 
-I termini sono definiti in [GLOSSARY.md](../GLOSSARY.md), le decisioni in [adr/](adr/).
+The terms are defined in [GLOSSARY.md](../GLOSSARY.md), the decisions in [adr/](adr/).
+
+The page ids in the examples, such as `wedding/rsvp`, belong to the maintainer's private KB. To try Inset without it, use the demo KB: `go run -C dev . -demo`.
 
 ## Manifest
 
@@ -26,68 +28,68 @@ settings:
   max_nodes: {type: int, description: "Nodes per answer.", default: 200}
 ```
 
-## Tool in `server.star`
+## Tools in `server.star`
 
-Tutti in sola lettura e chiamabili dalla pagina.
+All read-only and callable from the page.
 
-| Tool | Parametri | Restituisce |
+| Tool | Parameters | Returns |
 |---|---|---|
-| `subgraph` | `seeds`, `depth` (1–3), `expand` (hub espansi, facoltativo) | Nodi con tipo, distanza, grado, gruppo e se sono hub; archi; numero di gruppi; `truncated` |
-| `find` | `query` | Risultati di `search`, con tipo e stato |
-| `read` | `id` | Il concept, da leggere accanto al grafo |
+| `subgraph` | `seeds`, `depth` (1–3), `expand` (expanded hubs, optional) | Nodes with type, distance, degree, group and whether they are hubs; edges; number of groups; `truncated` |
+| `find` | `query` | `search` results, with type and status |
+| `read` | `id` | The concept, to read beside the graph |
 
-`subgraph` è anche un `export`, così Sextant riusa la stessa logica. Il contratto è in [ADR 0002](adr/0002-contratto-di-subgraph.md):
+`subgraph` is also an `export`, so Sextant reuses the same logic. The contract is in [ADR 0002](adr/0002-subgraph-contract.md):
 
-- Restituisce tutti gli archi tra i nodi visibili, anche tra due nodi alla distanza massima.
-- Oltre `max_nodes` restano i nodi più vicini. A parità di distanza i seed prendono un nodo a turno, in ordine di id.
-- I vicini degli hub in `expand` contano in `max_nodes`.
-- I link verso pagine inesistenti si scartano e non contano nel grado.
-- Un seed inesistente, o più seed di `max_nodes`, è un errore esplicito.
+- It returns all the edges between visible nodes, even between two nodes at the maximum distance.
+- Beyond `max_nodes`, the closest nodes are kept. At equal distance the seeds take one node each in turn, in id order.
+- The neighbours of the hubs in `expand` count towards `max_nodes`.
+- Links to pages that do not exist are discarded and do not count in the degree.
+- A seed that does not exist, or more seeds than `max_nodes`, is an explicit error.
 
-## Requisiti
+## Requirements
 
-1. **Seed.** Si scelgono dalla ricerca della pagina, uno o più insieme. Si aggiungono e si tolgono a mano.
-2. **Profondità.** 1 di default, 3 al massimo. I link valgono nei due sensi.
-3. **Gruppi.** Seed collegati attraverso i nodi visibili formano un gruppo solo. Altrimenti si vedono gruppi affiancati, ognuno con il nome dei suoi seed.
-4. **Hub.** Una pagina di grado almeno `hub_degree` si disegna ma non si espande, salvo che sia un seed. Un clic su «Expand» mostra i suoi vicini diretti, anche oltre la profondità scelta, senza proseguire da lì. Un secondo clic la richiude.
-5. **Tipi.** I nodi hanno colore e forma secondo il `type`, con legenda e filtro. Dal nono tipo in poi sono cerchi grigi.
-6. **Lettura.** Il clic su un nodo apre il concept in un pannello della pagina.
-7. **Grafo incompleto.** Se la risposta è `truncated`, la pagina lo dice.
-8. **Attesa.** Mentre una chiamata aspetta, il grafo già disegnato resta usabile e la pagina mostra un avviso. Se la chiamata fallisce, compare «Retry».
+1. **Seeds.** They are chosen from the page's search, one or more together. They are added and removed by hand.
+2. **Depth.** 1 by default, 3 at most. Links count in both directions.
+3. **Groups.** Seeds connected through visible nodes form a single group. Otherwise separate groups appear side by side, each named after its seeds.
+4. **Hubs.** A page whose degree is at least `hub_degree` is drawn but not expanded, unless it is a seed. A click on "Expand" shows its direct neighbours, even beyond the chosen depth, without going on from there. A second click collapses it.
+5. **Types.** Nodes have a colour and shape according to their `type`, with a legend and a filter. From the ninth type on, they are grey circles.
+6. **Reading.** A click on a node opens the concept in a panel of the page.
+7. **Incomplete graph.** If the answer is `truncated`, the page says so.
+8. **Waiting.** While a call is waiting, the graph already drawn stays usable and the page shows a notice. If the call fails, "Retry" appears.
 
-Il grafo si disegna in SVG con codice proprio, e `d3-force` calcola le posizioni: [ADR 0001](adr/0001-svg-proprio-con-d3-force.md).
+The graph is drawn in SVG with our own code, and `d3-force` computes the positions: [ADR 0001](adr/0001-own-svg-with-d3-force.md).
 
-La regola sugli hub è necessaria. La KB ha 24 concept, e con i seed `wedding/rsvp` e `risparmione/forecast` si ottiene:
+The hub rule is necessary. The KB has 24 concepts, and the seeds `wedding/rsvp` and `risparmione/forecast` give:
 
-| Profondità | Senza regola | Con `hub_degree: 8` |
+| Depth | Without the rule | With `hub_degree: 8` |
 |---|---|---|
-| 1 | 5 nodi | 5 nodi |
-| 2 | 18 nodi | 10 nodi |
-| 3 | 23 nodi | 11 nodi |
+| 1 | 5 nodes | 5 nodes |
+| 2 | 18 nodes | 10 nodes |
+| 3 | 23 nodes | 11 nodes |
 
-**Verifica:** ricalcolata il 2026-12-23 sulla KB, la tabella torna. Gli hub sono quattro pagine `System`: `nekoland/nekoland` ha grado 11; `wedding/wedding`, `nekoland/release-pipeline` e `nekoland/wedding-michela-e-giulio` hanno grado 9. Index e Map non compaiono tra i concept, quindi escluderli per tipo non servirebbe.
+**Verified:** recomputed on the KB on 2026-12-23, the table is correct. The hubs are four `System` pages: `nekoland/nekoland` has degree 11; `wedding/wedding`, `nekoland/release-pipeline` and `nekoland/wedding-michela-e-giulio` have degree 9. Indexes and Maps do not appear among the concepts, so excluding them by type would not help.
 
-## Vincoli di piattaforma
+## Platform constraints
 
-**Verifica** su Cartographer 0.33.0:
+**Verified** on Cartographer 0.33.0:
 
-- La pagina è `plugin/page/index.html` più file `.js` e `.css` propri: script classici, niente script in linea, `eval`, moduli ES o font web. Al massimo 200 file e 4 MiB.
-- La pagina apre una `MessagePort` con un solo handshake (`cartographer:ready`, versione 2). Un messaggio pesa al massimo 64 KiB, con al massimo 8 richieste in volo. Lo stato va tenuto in un solo documento.
-- Un tool restituisce al massimo 1 MiB di testo.
-- Gli script dei plugin girano uno alla volta per processo, per tutti i plugin insieme. Mentre Sextant aspetta il modello, Inset aspetta fino al proprio `call_timeout` e poi fallisce con `busy`. La proposta chiedeva che rispondesse comunque: non è raggiungibile senza una modifica al core, quindi il criterio è tolto e vale il requisito 8.
-- `graph_neighbors` restituisce id e distanze, non gli archi: `subgraph` lo chiama una volta per ogni nodo visibile.
-- Al cambio di KB l'Atlas rimonta la pagina, quindi lo stato si perde.
+- The page is `plugin/page/index.html` plus its own `.js` and `.css` files: classic scripts, with no inline scripts, `eval`, ES modules or web fonts. At most 200 files and 4 MiB.
+- The page opens a `MessagePort` with a single handshake (`cartographer:ready`, version 2). A message is at most 64 KiB, with at most 8 requests in flight. State must be kept in a single document.
+- A tool returns at most 1 MiB of text.
+- Plugin scripts run one at a time per process, for all plugins together. While Sextant waits for the model, Inset waits until its own `call_timeout` and then fails with `busy`. The proposal asked for Inset to answer anyway: that is not achievable without a change to the core, so the criterion was dropped and requirement 8 applies.
+- `graph_neighbors` returns ids and distances, not edges: `subgraph` calls it once for every visible node.
+- When the KB changes, the Atlas remounts the page, so its state is lost.
 
-## Fuori portata
+## Out of scope
 
-Richiedono una modifica al core, da proporre su [BeppeTemp/cartographer](https://github.com/BeppeTemp/cartographer): filtrare o ricolorare il grafo 3D principale, partire dal nodo selezionato nell'Atlas o aprire lì un concept, condividere una vista con un link.
+These require a change to the core, to be proposed on [BeppeTemp/cartographer](https://github.com/BeppeTemp/cartographer): filtering or recolouring the main 3D graph, starting from the node selected in the Atlas or opening a concept there, sharing a view with a link.
 
-## Repository e installazione
+## Repository and installation
 
-Il plugin sta in `plugin/` e non alla radice, perché Cartographer include nel digest anche i file che non riconosce: con il plugin alla radice, ogni modifica alla documentazione obbligherebbe a riapprovarlo. In cambio si installa dalla cartella clonata e non da un URL git, che vuole il manifest alla radice.
+The plugin is in `plugin/` and not at the root, because Cartographer also includes in the digest the files it does not recognise: with the plugin at the root, every change to the documentation would require approving it again. In exchange, it is installed from the cloned folder and not from a git URL, which needs the manifest at the root.
 
 ```yaml
-plugins_dir: <cartella assoluta>
+plugins_dir: <absolute folder>
 plugins:
   inset:
     digest: <digest>
@@ -95,24 +97,24 @@ plugins:
     atlas_page: true
 ```
 
-`cartographer plugin vendor plugin --to <plugins_dir>` copia il plugin e stampa il digest. Ogni aggiornamento cambia il digest e richiede il riavvio di Meridian.
+`cartographer plugin vendor plugin --to <plugins_dir>` copies the plugin and prints the digest. Every update changes the digest and requires restarting Meridian.
 
-## Criteri di accettazione
+## Acceptance criteria
 
-1. `cartographer plugin validate plugin` passa.
-2. Con seed `wedding/rsvp` e `risparmione/forecast` a profondità 1, mostra due gruppi separati.
-3. Con seed `wedding/rsvp` e `wedding/front-end` a profondità 1, mostra un gruppo solo.
-4. Con seed `wedding/rsvp` e `risparmione/forecast` a profondità 2 e `hub_degree: 8`, mostra 10 nodi.
-5. Oltre `max_nodes` ogni seed resta, i vicini sono divisi a turno e la pagina avvisa che il grafo è incompleto.
+1. `cartographer plugin validate plugin` passes.
+2. With seeds `wedding/rsvp` and `risparmione/forecast` at depth 1, it shows two separate groups.
+3. With seeds `wedding/rsvp` and `wedding/front-end` at depth 1, it shows a single group.
+4. With seeds `wedding/rsvp` and `risparmione/forecast` at depth 2 and `hub_degree: 8`, it shows 10 nodes.
+5. Beyond `max_nodes` every seed stays, the neighbours are shared out in turn and the page warns that the graph is incomplete.
 
-## Stato
+## Status
 
-La versione 0.1.1 è scritta e supera `plugin validate`. È provata fuori da Meridian con il server di prova in `dev/`, che legge la KB vera, esegue `server.star` con l'interprete Starlark e mostra la pagina con la stessa CSP di Cartographer 0.33.0. I criteri da 1 a 5 sono soddisfatti e `d3-force` funziona nella sandbox. Con 200 nodi la pagina calcola le posizioni in circa 0,2 secondi.
+Version 0.1.1 is written and passes `plugin validate`. It has been tested outside Meridian with the dev server in `dev/`, which reads the real KB, runs `server.star` with the Starlark interpreter and shows the page with the same CSP as Cartographer 0.33.0. Criteria 1 to 5 are met and `d3-force` works in the sandbox. With 200 nodes the page computes the positions in about 0.2 seconds.
 
-La 0.1.1 traduce in inglese l'interfaccia della 0.1.0, senza altre modifiche.
+Version 0.1.1 translates the interface of 0.1.0 into English, with no other changes.
 
-Dal 2026-12-23 la 0.1.1 è installata sul Meridian locale, con `plugins_dir` in `C:\Users\Neko\cartographer-plugins`. Tool e pagina funzionano nell'Atlas.
+Since 2026-12-23, 0.1.1 has been installed on the maintainer's local Meridian, with `plugins_dir` in `C:\Users\Neko\cartographer-plugins`. The tools and the page work in the Atlas.
 
-**Limite noto: il tempo.** Sul server vero ogni `kb.call` richiede circa 75 ms, qualunque sia il tool, e `subgraph` ne fa una per nodo. Tutta la KB (24 nodi) richiede circa 2 secondi a server scarico e fino a 9 sotto carico. In proporzione, 200 nodi richiederebbero da 15 a oltre 60 secondi, quindi potrebbero superare il tempo massimo di una chiamata. Cartographer 0.33.0 non ha un tool adatto a leggere i link di più pagine in una volta.
+**Known limit: time.** On the real server every `kb.call` takes about 75 ms, whatever the tool, and `subgraph` makes one per node. The whole KB (24 nodes) takes about 2 seconds on an idle server and up to 9 under load. In proportion, 200 nodes would take from 15 to over 60 seconds, so they could exceed the maximum time of a call. Cartographer 0.33.0 has no suitable tool to read the links of several pages at once.
 
-Resta da provare l'export `subgraph` chiamato da un altro plugin.
+The `subgraph` export called from another plugin has yet to be tested.

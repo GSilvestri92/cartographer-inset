@@ -1,37 +1,37 @@
 # Inset
 
-Inset mostra la parte del grafo di una KB che sta attorno ai concept scelti dall'utente.
+Inset shows the part of a KB's graph that surrounds the concepts chosen by the user.
 
 ## Language
 
 **Seed**:
-Un concept scelto dall'utente come punto di partenza. Ha distanza 0.
-_Avoid_: radice, origine, focus
+A concept the user chose as a starting point. Its distance is 0.
+_Avoid_: root, origin, focus
 
-**Distanza**:
-Il numero minimo di link, in qualunque verso, tra un nodo e il seed più vicino.
-_Avoid_: livello, hop
+**Distance**:
+The minimum number of links, in either direction, between a node and the closest seed.
+_Avoid_: level, hop
 
-**Profondità**:
-La distanza massima a cui il vicinato si estende dai seed.
-_Avoid_: raggio
+**Depth**:
+The maximum distance the neighbourhood extends from the seeds.
+_Avoid_: radius
 
-**Vicinato**:
-L'insieme dei nodi mostrati attorno ai seed, con tutti gli archi che li collegano tra loro.
-_Avoid_: vista, sottoinsieme
+**Neighbourhood**:
+The set of nodes shown around the seeds, with all the edges that connect them to each other.
+_Avoid_: view, subset
 
-**Grado**:
-Il numero di concept distinti collegati a un concept, nei due sensi, in tutta la KB visibile all'utente.
-_Avoid_: numero di link
+**Degree**:
+The number of distinct concepts linked to a concept, in both directions, in the whole KB visible to the user.
+_Avoid_: number of links
 
 **Hub**:
-Un concept il cui grado raggiunge la soglia configurata. Compare nel vicinato, ma non lo estende, salvo che sia un seed o un hub espanso.
-_Avoid_: nodo centrale
+A concept whose degree reaches the configured threshold. It appears in the neighbourhood but does not extend it, unless it is a seed or an expanded hub.
+_Avoid_: central node
 
-**Hub espanso**:
-Un hub di cui l'utente ha chiesto di vedere i vicini diretti, anche oltre la profondità.
-_Avoid_: hub aperto
+**Expanded hub**:
+A hub whose direct neighbours the user asked to see, even beyond the depth.
+_Avoid_: open hub
 
-**Gruppo**:
-Un insieme massimale di nodi del vicinato collegati tra loro. Prende il nome dai seed che contiene.
-_Avoid_: componente, cluster
+**Group**:
+A maximal set of neighbourhood nodes connected to each other. It is named after the seeds it contains.
+_Avoid_: component, cluster

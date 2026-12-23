@@ -1,52 +1,52 @@
 # cartographer-inset
 
-Plugin Cartographer che mostra nell'Atlas solo il sottografo attorno ai concept scelti, senza modelli e a zero token.
+A Cartographer plugin that shows in the Atlas only the subgraph around the chosen concepts, with no models and zero tokens.
 
-Stato: la versione 0.1.1 è installata sul Meridian locale. Un aggiornamento richiede una nuova copia con `plugin vendor`, il nuovo digest nella configurazione e un riavvio, sempre su richiesta dell'utente.
+Status: version 0.1.1 is installed on the maintainer's local Meridian. An update requires a new copy with `plugin vendor`, the new digest in the configuration and a restart, always at the user's request.
 
-## Prima di lavorare
+## Before you start
 
-- Leggi `docs/spec.md`: requisiti, manifest, vincoli verificati, criteri di accettazione.
-- Decisioni: un ADR per file in `docs/adr/` (`NNNN-slug.md`). Termini del dominio: `GLOSSARY.md` alla radice, solo definizioni. Nascono durante il lavoro, con la skill `grill-with-docs`: non crearli vuoti.
-- Gli ADR sono vincolanti. Se una richiesta ne contraddice uno, segnalalo prima di procedere. Se un ADR e la specifica divergono, vale l'ADR e la specifica va corretta.
-- Per il comportamento di Cartographer consulta la documentazione della versione installata, mai la memoria: `cartographer docs graph_context query="<parole chiave>"`.
+- Read `docs/spec.md`: requirements, manifest, verified constraints, acceptance criteria.
+- Decisions: one ADR per file in `docs/adr/` (`NNNN-slug.md`). Domain terms: `GLOSSARY.md` at the root, definitions only. They are written as the work goes on, with the `grill-with-docs` skill: do not create them empty.
+- ADRs are binding. If a request contradicts one, say so before going ahead. If an ADR and the specification disagree, the ADR wins and the specification must be corrected.
+- For Cartographer's behaviour, consult the documentation of the installed version, never memory: `cartographer docs graph_context query="<keywords>"`.
 
-## Struttura
+## Structure
 
-- `plugin/`: solo ciò che Cartographer installa, con `cartographer-plugin.yaml` alla sua radice. Ogni file qui dentro entra nel digest e obbliga a riapprovare il plugin.
-- `plugin/page/vendor/`: `d3-force` e dipendenze, copiate da npm. Non modificarle a mano.
-- `dev/`: test di `server.star`, server di prova e KB inventata della demo (`demo.json`), in Go. Fuori dal digest.
-- `docs/`, `GLOSSARY.md`, `AGENTS.md`, `.claude/`: fuori dal digest.
-- `.claude/skills/`: skill di terzi, fissate da `skills-lock.json`. Non modificarle a mano.
+- `plugin/`: only what Cartographer installs, with `cartographer-plugin.yaml` at its root. Every file in here is part of the digest, so changing one means the plugin must be approved again.
+- `plugin/page/vendor/`: `d3-force` and its dependencies, copied from npm. Do not edit them by hand.
+- `dev/`: tests of `server.star`, dev server and the demo's made-up KB (`demo.json`), in Go. Outside the digest.
+- `docs/`, `GLOSSARY.md`, `AGENTS.md`, `.claude/`: outside the digest.
+- `.claude/skills/`: third-party skills, pinned by `skills-lock.json`. Do not edit them by hand.
 
-## Comandi
+## Commands
 
 ```powershell
 cartographer plugin validate plugin
 ```
 
-Lanciala dopo ogni modifica a `plugin/`. È offline e non installa nulla.
+Run it after every change to `plugin/`. It works offline and installs nothing.
 
 ```powershell
 go -C dev test .
 ```
 
-Esegue `server.star` con l'interprete Starlark su grafi finti: lanciala dopo ogni modifica allo script.
+Runs `server.star` with the Starlark interpreter on made-up graphs: run it after every change to the script.
 
 ```powershell
 go run -C dev .
 ```
 
-Apre su `http://127.0.0.1:8733` la pagina in sandbox, con la KB vera in sola lettura e senza approvare il plugin. Serve Chrome o un altro browser: il pannello browser dell'app Claude blocca i file della pagina. Con `-demo` usa la KB inventata, senza Cartographer: immagini e GIF del README (`docs/media/`) vengono da lì, mai dalla KB vera.
+Serves the sandboxed page on `http://127.0.0.1:8733`, with the real KB read-only and without approving the plugin. It needs Chrome or another browser: the browser pane of the Claude app blocks the page's files. With `-demo` it uses the made-up KB, without Cartographer: the README's images and GIF (`docs/media/`) come from there, never from the real KB.
 
-## Regole
+## Rules
 
-- L'approvazione di un plugin è dell'utente: mai `--yes` né `--approve-plugins` senza una sua richiesta esplicita per quel plugin.
-- Non cambiare la configurazione di Meridian e non riavviarlo senza chiedere.
-- Dichiara nel manifest il minimo dei permessi.
-- Mai chiavi o token nei file o nei `settings`: solo variabili d'ambiente.
-- Fine riga LF: il digest dipende dai byte.
-- Documentazione in italiano, tranne `README.md` in inglese; interfaccia, manifest, codice e descrizioni dei tool in inglese.
-- La pagina gira in sandbox: niente rete, niente script in linea, niente moduli ES. Parla solo con i tool del proprio plugin registrati `atlas=True` e `writes=False`.
-- `server.star` è un file solo, senza `load()`; Starlark non ha `while`, ricorsione né `try`.
-- L'export `subgraph` è il contratto con Sextant: cambiarlo richiede una nuova versione del plugin.
+- Approving a plugin is up to the user: never use `--yes` or `--approve-plugins` without their explicit request for that plugin.
+- Do not change Meridian's configuration or restart it without asking.
+- Declare the minimum permissions in the manifest.
+- Never put keys or tokens in files or in `settings`: environment variables only.
+- LF line endings: the digest depends on the bytes.
+- Everything in the repository is in English: documentation, interface, manifest, code and tool descriptions.
+- The page runs in a sandbox: no network, no inline scripts, no ES modules. It talks only to its own plugin's tools registered with `atlas=True` and `writes=False`.
+- `server.star` is a single file, without `load()`; Starlark has no `while`, recursion or `try`.
+- The `subgraph` export is the contract with Sextant: changing it requires a new version of the plugin.
