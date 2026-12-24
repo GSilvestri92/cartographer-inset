@@ -96,8 +96,8 @@ plugins:
 
 Version 0.1.3 is written and passes `plugin validate` (see [CHANGELOG.md](../CHANGELOG.md)). It has been tested outside Meridian with the dev server in `dev/`, which runs `server.star` with the Starlark interpreter and shows the page with the same CSP as Cartographer 0.33.0. The tests in `dev/` cover criteria 2 to 4 and the cut of criterion 5.
 
-Since 2026-12-23, 0.1.2 has been installed on the maintainer's local Meridian, where its tools and page work on the real KB.
+Since 2026-12-24, 0.1.3 has been installed on the maintainer's local Meridian. On the real KB its tools give the same answers as 0.1.2, and its page opens and searches in the Atlas.
 
 **Known limit: time.** On the real server every `kb.call` takes about 75 ms, whatever the tool, and `subgraph` makes one per node. The whole KB (24 nodes) takes about 2 seconds on an idle server and up to 9 under load. In proportion, 100 nodes take from 8 to about 40 seconds and 200 from 15 to over 60, so a large graph can exceed the plugin's `call_timeout`: raise the two settings together. Cartographer 0.33.0 has no suitable tool to read the links of several pages at once.
 
-The `subgraph` export called from another plugin has yet to be tested.
+The `subgraph` export also works when called from another plugin: Sextant 0.1.0 gets the same graph as Inset's own tool.

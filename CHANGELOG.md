@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 (not yet installed)
+## 0.1.3 (2026-12-24)
 
 - A paragraph with many unclosed brackets no longer freezes the page: the time to render it grows with its length, not with the square of it.
 - The page no longer limits its calls in flight: it never had more than three, and the Atlas allows eight.
