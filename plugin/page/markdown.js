@@ -4,8 +4,6 @@
 // data and never becomes HTML. onLink(id) opens a link to a concept: a
 // [[wiki link]], or a [relative link](page.md) that is among the concept's links.
 const renderMarkdown = (text, onLink, { id: from = "", links = [] } = {}) => {
-  const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)/;
-
   // The concept a relative href leads to. An expanded concept's file is inside
   // its own folder, any other beside it: the server's links tell which it is.
   function target(href) {
@@ -31,28 +29,68 @@ const renderMarkdown = (text, onLink, { id: from = "", links = [] } = {}) => {
     return node;
   };
 
-  function inline(source, parent) {
-    let rest = source;
-    for (let m = INLINE.exec(rest); m; m = INLINE.exec(rest)) {
-      parent.append(rest.slice(0, m.index));
-      if (m[1] !== undefined) make("code", parent).textContent = m[1];
-      else if (m[2] !== undefined) make("strong", parent, m[2]);
-      else if (m[3] !== undefined || target(m[6])) {
-        const id = m[3] !== undefined ? m[3].trim() : target(m[6]);
-        const link = make("button", parent);
-        link.className = "link";
-        link.textContent = m[4] || m[3] || m[5];
-        link.addEventListener("click", () => onLink(id));
-      } else {
-        // The sandbox opens no page: show where the link goes.
-        const span = make("span", parent);
-        span.className = "outside";
-        span.textContent = m[5];
-        span.title = m[6];
-      }
-      rest = rest.slice(m.index + m[0].length);
+  function link(parent, { label, id, href }) {
+    if (id === null) {
+      // The sandbox opens no page: show where the link goes.
+      const span = make("span", parent);
+      span.className = "outside";
+      span.textContent = label;
+      span.title = href;
+    } else {
+      const button = make("button", parent);
+      button.className = "link";
+      button.textContent = label;
+      button.addEventListener("click", () => onLink(id));
     }
-    parent.append(rest);
+  }
+
+  function inline(source, parent) {
+    // Bold ends at the first ** after one character, so its body cannot nest bold.
+    const token = /`([^`]+)`|\*\*(.+?)\*\*|\[/g;
+    const wiki = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/y;
+    const stop = /[)\s]/g;
+    let close = -1, end = -1, canWiki = false;
+
+    function linkAt(i) {
+      // All openers before the next ] share the same closing delimiters.
+      if (i > close) {
+        close = source.indexOf("]", i + 1);
+        if (close < 0) close = source.length;
+        canWiki = source[close + 1] === "]";
+      }
+      if (canWiki && source[i + 1] === "[" && !"]|#".includes(source[i + 2])) {
+        // With a nonempty id only an empty label can fail, for all later openers too.
+        canWiki = false;
+        wiki.lastIndex = i;
+        const m = wiki.exec(source);
+        if (m) return { label: m[2] || m[1], id: m[1].trim(), next: wiki.lastIndex };
+      }
+      if (close <= i + 1 || source[close + 1] !== "(") return null;
+
+      // Several ]( can share the same ) or whitespace.
+      const start = close + 2;
+      if (end < start) {
+        stop.lastIndex = start;
+        end = stop.exec(source)?.index ?? source.length;
+      }
+      if (end === start || source[end] !== ")") return null;
+      const href = source.slice(start, end);
+      return { label: source.slice(i + 1, close), id: target(href), href, next: end + 1 };
+    }
+
+    let start = 0;
+    for (let m = token.exec(source); m; m = token.exec(source)) {
+      const match = m[0] === "[" ? linkAt(m.index) : null;
+      if (m[0] === "[" && !match) continue;
+      parent.append(source.slice(start, m.index));
+      if (match) {
+        link(parent, match);
+        token.lastIndex = match.next;
+      } else if (m[1] !== undefined) make("code", parent).textContent = m[1];
+      else make("strong", parent, m[2]);
+      start = token.lastIndex;
+    }
+    parent.append(source.slice(start));
   }
 
   const out = document.createDocumentFragment();

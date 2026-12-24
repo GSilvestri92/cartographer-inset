@@ -44,8 +44,13 @@ def _unique_ids(value, name):
     return out
 
 
-def _groups(ids, neighbours):
+def _groups(ids, pairs):
     """Number the connected sets of visible nodes, in the order of ids."""
+    neighbours = {id: [] for id in ids}
+    for a, b in pairs:
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+
     group = {}
     count = 0
     for start in ids:
@@ -67,11 +72,10 @@ def _groups(ids, neighbours):
     return group, count
 
 
-def subgraph(params):
+def _validate(params):
     seeds = _unique_ids(params.get("seeds"), "seeds")
     expand = _unique_ids(params.get("expand") or [], "expand")
     depth = params.get("depth", 1)
-    hub_degree = settings["hub_degree"]
     max_nodes = settings["max_nodes"]
 
     if not seeds:
@@ -85,23 +89,42 @@ def subgraph(params):
     for id in seeds:
         if id not in concepts:
             fail("seed not found: %s" % id)
+    return seeds, depth, expand, concepts
 
+
+def _take_turns(queues, room):
+    """Take one node per seed in id order each turn. Return owners and whether cut."""
+    waiting = [sorted(queue) for queue in queues]
+    position = [0 for _ in queues]
+    chosen = {}
+    for _ in range(max([len(ids) for ids in waiting])):
+        for i, ids in enumerate(waiting):
+            # Pass over what another seed took, so that no turn is lost.
+            for at in range(position[i], len(ids)):
+                position[i] = at + 1
+                id = ids[at]
+                if id in chosen:
+                    continue
+                if len(chosen) >= room:
+                    return chosen, True
+                chosen[id] = i
+                break
+    return chosen, False
+
+
+def _walk(seeds, depth, expand, concepts):
+    """Visit one level at a time. Expanded hubs add neighbours without walking on."""
+    hub_degree = settings["hub_degree"]
+    max_nodes = settings["max_nodes"]
     cache = {}
-    distance = {}  # visible node -> distance shown
-    walked = {}  # visible node -> distance at which the walk reached it
-    owner = {}  # visible node -> index of the seed that brought it in
-    for i, id in enumerate(seeds):
-        distance[id] = 0
-        walked[id] = 0
-        owner[id] = i
+    distance = {id: 0 for id in seeds}  # distance shown
+    walked = {id: 0 for id in seeds}  # distance at which the walk reached it
+    owner = {id: i for i, id in enumerate(seeds)}
     truncated = False
 
-    # One level at a time. The walk goes on from a node inside the depth that is
-    # not a hub. An expanded hub adds its direct neighbours at any distance, and
-    # the walk does not go on from those.
     for level in range(depth + len(expand) + 1):
         queues = [{} for _ in seeds]
-        for id in list(distance):
+        for id in distance:
             walks = walked.get(id) == level and level < depth
             opens = distance[id] == level and id in expand
             if not walks and not opens:
@@ -114,57 +137,33 @@ def subgraph(params):
             truncated = truncated or links["cut"]
             for other in links["ids"]:
                 if other not in distance:
-                    queue = queues[owner[id]]
-                    queue[other] = walks or queue.get(other, False)
-                elif walks and other not in walked:
+                    queues[owner[id]][other] = True
+                # A walk from any seed counts, whichever seed takes the node.
+                if walks and other not in walked:
                     walked[other] = level + 1
 
-        # A node the walk reaches from any seed is walked, whichever seed takes it.
-        walk_next = {}
-        for queue in queues:
-            for id, by_walk in queue.items():
-                if by_walk:
-                    walk_next[id] = True
-
-        # The seeds take one node each in turn, in id order, up to max_nodes.
-        waiting = [sorted(queue) for queue in queues]
-        position = [0 for _ in seeds]
-        for _ in range(max([len(ids) for ids in waiting])):
-            for i, ids in enumerate(waiting):
-                # Pass over what another seed took, so that no turn is lost.
-                for at in range(position[i], len(ids)):
-                    if ids[at] not in distance:
-                        break
-                    position[i] = at + 1
-                if position[i] == len(ids):
-                    continue
-                if len(distance) >= max_nodes:
-                    truncated = True
-                    break
-                id = ids[position[i]]
-                distance[id] = level + 1
-                owner[id] = i
-                if id in walk_next:
-                    walked[id] = level + 1
-            if truncated and len(distance) >= max_nodes:
-                break
+        chosen, cut = _take_turns(queues, max_nodes - len(distance))
+        for id, i in chosen.items():
+            distance[id] = level + 1
+            owner[id] = i
+        truncated = truncated or cut
         if truncated and len(distance) >= max_nodes:
             break
+    return distance, cache, truncated
 
-    visible = {}
-    for id in distance:
-        visible[id] = [o for o in _links(id, cache, concepts)["ids"] if o in distance]
+
+def _edges(distance, cache, concepts):
     # A link is known from both ends, unless the list of one end was cut.
     pairs = {}
-    for id, others in visible.items():
-        for other in others:
-            pairs[(min(id, other), max(id, other))] = True
-    neighbours = {id: [] for id in distance}
-    for a, b in pairs:
-        neighbours[a].append(b)
-        neighbours[b].append(a)
-    group, groups = _groups(list(distance), neighbours)
+    for id in distance:
+        for other in _links(id, cache, concepts)["ids"]:
+            if other in distance:
+                pairs[(min(id, other), max(id, other))] = True
+    return pairs
 
+
+def _nodes(distance, cache, concepts, seeds, expand, group):
+    hub_degree = settings["hub_degree"]
     nodes = []
     for id in distance:
         c = concepts[id]
@@ -180,8 +179,16 @@ def subgraph(params):
             "hub": degree >= hub_degree,
             "expanded": degree >= hub_degree and id in expand,
         })
+    return nodes
+
+
+def subgraph(params):
+    seeds, depth, expand, concepts = _validate(params)
+    distance, cache, truncated = _walk(seeds, depth, expand, concepts)
+    pairs = _edges(distance, cache, concepts)
+    group, groups = _groups(list(distance), pairs)
     return {
-        "nodes": nodes,
+        "nodes": _nodes(distance, cache, concepts, seeds, expand, group),
         "edges": [{"source": a, "target": b} for a, b in sorted(pairs)],
         "groups": groups,
         "truncated": truncated,

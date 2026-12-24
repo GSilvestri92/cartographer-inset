@@ -194,6 +194,12 @@ func TestCutTakesTurns(t *testing.T) {
 	check(t, mustRun(t, kb, 9, 8, `{"seeds":["a","b"]}`), "a0 a11 a21 a31 a41 b0 b11 b21", 6, 2, false)
 }
 
+// A seed whose next neighbour is already taken takes the one after, in the same turn.
+func TestCutKeepsTheTurn(t *testing.T) {
+	kb := fakeKB("a-m", "a-y", "b-m", "b-z")
+	check(t, mustRun(t, kb, 9, 4, `{"seeds":["a","b"]}`), "a0 b0 m1 z1", 3, 1, true)
+}
+
 func TestMissingLinks(t *testing.T) {
 	a := mustRun(t, fakeKB("a-!gone", "a-b"), 2, 200, `{"seeds":["b"],"depth":2}`)
 	check(t, a, "a1 b0", 1, 1, false)
