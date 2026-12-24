@@ -10,9 +10,12 @@ import (
 
 type node struct {
 	ID       string
+	Title    string
+	Type     string
 	Distance int
 	Degree   int
 	Group    int
+	Seed     bool
 	Hub      bool
 	Expanded bool
 }
@@ -127,7 +130,55 @@ func TestHub(t *testing.T) {
 	check(t, mustRun(t, kb, 3, 200, `{"seeds":["a"],"depth":3,"expand":["h"]}`), "a0 h1 p2 q2", 3, 1, false)
 	// A seed hub is walked; expand on a page that is no hub does nothing.
 	check(t, mustRun(t, kb, 3, 200, `{"seeds":["h"],"depth":2}`), "a1 h0 h22 p1 q1 r2", 5, 1, false)
-	check(t, mustRun(t, kb, 8, 200, `{"seeds":["a"],"expand":["h"]}`), "a0 h1", 1, 1, false)
+	notHub := mustRun(t, kb, 8, 200, `{"seeds":["a"],"expand":["h"]}`)
+	check(t, notHub, "a0 h1", 1, 1, false)
+	if notHub.Nodes[1].Hub || notHub.Nodes[1].Expanded {
+		t.Errorf("non-hub in expand: %+v", notHub.Nodes[1])
+	}
+}
+
+func TestNodeFields(t *testing.T) {
+	kb := scripted(map[string]func(map[string]any) string{
+		"concept_list": func(map[string]any) string {
+			return `{"results":[{"id":"a","title":"Alpha","type":"System"},{"id":"b"}]}`
+		},
+		"graph_neighbors": func(in map[string]any) string {
+			if in["id"] == "a" {
+				return `{"neighbors":[{"id":"b"}]}`
+			}
+			return `{"neighbors":[{"id":"a"}]}`
+		},
+	})
+	a := mustRun(t, kb, 8, 100, `{"seeds":["a"]}`)
+	byID := map[string]node{}
+	for _, n := range a.Nodes {
+		byID[n.ID] = n
+	}
+	if n := byID["a"]; n.Title != "Alpha" || n.Type != "System" || !n.Seed {
+		t.Errorf("seed node: %+v", n)
+	}
+	if n := byID["b"]; n.Title != "b" || n.Type != "" || n.Seed {
+		t.Errorf("fallback node: %+v", n)
+	}
+}
+
+func TestSelfLink(t *testing.T) {
+	a := mustRun(t, fakeKB("a-a", "a-b"), 8, 100, `{"seeds":["a"]}`)
+	check(t, a, "a0 b1", 1, 1, false)
+	if a.Nodes[0].Degree != 1 {
+		t.Errorf("self link counts in degree: %+v", a.Nodes[0])
+	}
+	if a.Edges[0].Source != "a" || a.Edges[0].Target != "b" {
+		t.Errorf("unexpected edge: %+v", a.Edges[0])
+	}
+}
+
+func TestExpandWithCut(t *testing.T) {
+	kb := fakeKB("a-h", "h-p", "h-q", "h-r", "h-s")
+	check(t, mustRun(t, kb, 4, 4, `{"seeds":["a"],"expand":["h"]}`), "a0 h1 p2 q2", 3, 1, true)
+	// Expanded hub neighbours take turns with another seed's walk up to max_nodes.
+	kb2 := fakeKB("a-h", "h-p", "h-q", "h-r", "b-b1", "b1-x", "b1-y")
+	check(t, mustRun(t, kb2, 4, 6, `{"seeds":["a","b"],"depth":2,"expand":["h"]}`), "a0 b0 b11 h1 p2 x2", 4, 2, true)
 }
 
 // A node an expanded hub adds is still walked from when the walk reaches it too.
@@ -154,11 +205,19 @@ func TestMissingLinks(t *testing.T) {
 func TestErrors(t *testing.T) {
 	kb := fakeKB("a-b", "a-!gone")
 	for args, want := range map[string]string{
-		`{"seeds":[]}`:              "seeds is empty",
-		`{"seeds":["zz"]}`:          "seed not found: zz",
-		`{"seeds":["!gone"]}`:       "seed not found: !gone",
-		`{"seeds":["a"],"depth":4}`: "depth must be",
-		`{"seeds":["a","b"]}`:       "more than max_nodes",
+		`{}`:                          "seeds must be a list",
+		`{"seeds":"a"}`:               "seeds must be a list",
+		`{"seeds":[""]}`:              "seeds must be a list",
+		`{"seeds":["a",1]}`:           "seeds must be a list",
+		`{"seeds":[]}`:                "seeds is empty",
+		`{"seeds":["zz"]}`:            "seed not found: zz",
+		`{"seeds":["!gone"]}`:         "seed not found: !gone",
+		`{"seeds":["a"],"depth":0}`:   "depth must be",
+		`{"seeds":["a"],"depth":-1}`:  "depth must be",
+		`{"seeds":["a"],"depth":4}`:   "depth must be",
+		`{"seeds":["a"],"depth":"2"}`: "depth must be",
+		`{"seeds":["a"],"depth":1.5}`: "depth must be",
+		`{"seeds":["a","b"]}`:         "more than max_nodes",
 	} {
 		if _, err := run(t, kb, 8, 1, args); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: got %v, want %q", args, err, want)
@@ -245,12 +304,15 @@ func TestPagesAndCutNeighbours(t *testing.T) {
 func TestFindAndRead(t *testing.T) {
 	kb := scripted(map[string]func(map[string]any) string{
 		"search": func(in map[string]any) string {
-			if in["query"] != "x" || in["record_miss"] != false {
+			if in["query"] != "x" || in["limit"] != float64(20) || in["record_miss"] != false {
 				t.Errorf("search arguments: %v", in)
 			}
 			return `{"results":[{"id":"m/x"}]}`
 		},
-		"concept_read": func(map[string]any) string {
+		"concept_read": func(in map[string]any) string {
+			if in["id"] != "m/x" || in["full"] != true {
+				t.Errorf("concept_read arguments: %v", in)
+			}
 			return `{"id":"m/x","frontmatter":{"title":"X","type":"T"},"body":"text"}`
 		},
 		"graph_neighbors": func(in map[string]any) string {
@@ -274,6 +336,44 @@ func TestFindAndRead(t *testing.T) {
 	}
 	if _, err := p.call("find", `{"query":" "}`); err == nil {
 		t.Error("an empty query must fail")
+	}
+}
+
+func TestToolsAndExports(t *testing.T) {
+	p, err := loadPlugin("../plugin/server.star", map[string]int{"hub_degree": 8, "max_nodes": 100}, fakeKB("a-b", "b-c"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := func(m map[string]registered) string {
+		var out []string
+		for k := range m {
+			out = append(out, k)
+		}
+		sort.Strings(out)
+		return strings.Join(out, ",")
+	}
+	if got := keys(p.tools); got != "find,read,subgraph" {
+		t.Fatalf("tools = %q, want find,read,subgraph", got)
+	}
+	for name, r := range p.tools {
+		if !r.atlas || r.writes {
+			t.Errorf("tool %s: atlas=%v writes=%v, want true false", name, r.atlas, r.writes)
+		}
+	}
+	if got := keys(p.exports); got != "subgraph" {
+		t.Fatalf("exports = %q, want subgraph", got)
+	}
+	args := `{"seeds":["a"],"depth":2}`
+	fromTool, err := p.call("subgraph", args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fromExport, err := p.callExport("subgraph", args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fromExport != fromTool {
+		t.Errorf("export = %s, tool = %s", fromExport, fromTool)
 	}
 }
 

@@ -10,23 +10,7 @@ The page ids in the examples belong to the made-up KB of the dev server: `go run
 
 ## Manifest
 
-```yaml
-schema: 2
-name: inset
-version: 0.1.2
-display_name: Inset
-description: A focused view of the graph around one or more concepts.
-cartographer: ">=0.33.0"
-components:
-  server:
-    sdk: {scripts: 1}
-    permissions: {kb: read}
-  atlas:
-    sdk: {page: 1}
-settings:
-  hub_degree: {type: int, description: "Distinct linked pages from which a page is a hub.", default: 8}
-  max_nodes: {type: int, description: "Nodes per answer.", default: 100}
-```
+Defined in [plugin/cartographer-plugin.yaml](../plugin/cartographer-plugin.yaml).
 
 ## Tools in `server.star`
 
@@ -73,6 +57,7 @@ The only hub is `systems/platform`, with degree 8. Indexes and Maps do not appea
 
 **Verified** on Cartographer 0.33.0, and on 0.33.1 for how scripts share the server:
 
+- `server.star` is a single file without `load()`; Starlark has no `while`, recursion or `try`.
 - The page is `plugin/page/index.html` plus its own `.js` and `.css` files: classic scripts, with no inline scripts, `eval`, ES modules or web fonts. At most 200 files and 4 MiB.
 - The page opens a `MessagePort` with a single handshake (`cartographer:ready`, version 2). A message is at most 64 KiB, with at most 8 requests in flight. State must be kept in a single document.
 - A tool returns at most 1 MiB of text.
@@ -109,15 +94,7 @@ plugins:
 
 ## Status
 
-Version 0.1.2 is written and passes `plugin validate`. It has been tested outside Meridian with the dev server in `dev/`, which runs `server.star` with the Starlark interpreter and shows the page with the same CSP as Cartographer 0.33.0. The tests in `dev/` cover criteria 2 to 4 and the cut of criterion 5.
-
-Changes from 0.1.1:
-
-- The waiting notice no longer stays on after a cancelled call, and calls that no longer matter are not sent.
-- `max_nodes` is 100 by default, no longer 200.
-- `read` also returns `links`. The panel opens relative Markdown links and wiki links inside tables, and shows nested and spaced lists correctly.
-- A new graph that would fall outside the view is fitted to it, and the keyboard focus survives a redraw.
-- The `subgraph` export returns the same answers; only its description says how the distance is counted.
+Version 0.1.2 is written and passes `plugin validate` (see [CHANGELOG.md](../CHANGELOG.md)). It has been tested outside Meridian with the dev server in `dev/`, which runs `server.star` with the Starlark interpreter and shows the page with the same CSP as Cartographer 0.33.0. The tests in `dev/` cover criteria 2 to 4 and the cut of criterion 5.
 
 Since 2026-12-23, 0.1.2 has been installed on the maintainer's local Meridian, where its tools and page work on the real KB.
 
