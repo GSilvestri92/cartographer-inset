@@ -8,6 +8,7 @@
 
 ## Rules
 
+- Pull requests: the admin always bypasses the required approval (`gh pr merge <number> --squash --admin`), unless the user explicitly says otherwise: there are no other contributors. This covers the approval only: the checks must pass first. The branch is deleted after the merge.
 - After a change to `plugin/`, run `cartographer plugin validate plugin` and both test suites.
 - Every file in `plugin/` is part of the digest: a change needs a new approval.
 - Never use `--yes` or `--approve-plugins`, change Meridian's configuration, or restart it without the user's explicit request.
